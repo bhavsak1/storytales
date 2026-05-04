@@ -1,0 +1,18 @@
+# StoryGennie
+
+> StoryGennie is an AI-powered platform that creates highly personalized, unique storybooks for kids.
+
+## About
+StoryGennie generates customized storybooks using AI. Users can create a custom story tailored to a child's name, preferences, and themes. The service includes beautifully generated line-art illustrations and an interactive story-building wizard. It is perfect for unique gifts such as birthday return gifts.
+
+## Target Audience
+Parents, relatives, and friends looking for unique, personalized gifts for children, with a focus on the Indian market.
+
+## Pricing
+We are currently running a special promotional offer: a personalized digital storybook for just ₹50. For full pricing details, see our structured pricing file.
+
+## Key Links
+- [Home](/)
+- [Pricing](/pricing.md)
+- [Blog](/blog)
+- [Login](/login)

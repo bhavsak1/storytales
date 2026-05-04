@@ -71,6 +71,9 @@ export default async function BlogPostPage({
     image: `https://storygennie.com${post.thumbnail}`,
     datePublished: post.date,
     dateModified: post.date,
+    isAccessibleForFree: true,
+    inLanguage: "en-IN",
+    keywords: post.tags.join(', '),
     author: {
       '@type': 'Organization',
       name: 'StoryGennie',

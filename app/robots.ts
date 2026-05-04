@@ -5,12 +5,17 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: {
-      userAgent: '*',
+      userAgent: ['*',
+        'GPTBot',
+        'ChatGPT-User',
+        'PerplexityBot',
+        'ClaudeBot',
+        'anthropic-ai',
+        'Google-Extended',
+        'Bingbot'],
       allow: '/',
       disallow: [
         '/api/',
-        '/create/',
-        '/create-colorbook/',
         '/orders/',
         '/auth/',
         '/login/'

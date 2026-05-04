@@ -20,11 +20,26 @@ export default function BlogListingPage() {
   const featured = getFeaturedPost()
   const posts = getNonFeaturedPosts()
 
+  const allPosts = featured ? [featured, ...posts] : posts;
+  const itemListSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    itemListElement: allPosts.map((post, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `https://storygennie.com/blog/${post.slug}`
+    }))
+  };
+
   return (
     <main
       className="min-h-screen bg-amber-50"
       style={{ fontFamily: "'Nunito', sans-serif" }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+      />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
         .fredoka { font-family: 'Fredoka One', cursive; }

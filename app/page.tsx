@@ -34,8 +34,30 @@ export default function LandingPage() {
     { icon: '🔒', text: 'Photos stay private' },
   ]
 
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: 'Personalized AI Storybook',
+    description: 'A beautifully illustrated storybook where your child is the hero — crafted by AI in minutes.',
+    brand: {
+      '@type': 'Brand',
+      name: 'StoryGennie'
+    },
+    offers: {
+      '@type': 'Offer',
+      price: '50',
+      priceCurrency: 'INR',
+      availability: 'https://schema.org/InStock',
+      url: 'https://storygennie.com/create'
+    }
+  };
+
   return (
     <main className="min-h-screen bg-amber-50" style={{ fontFamily: "'Nunito', sans-serif" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+      />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
         .fredoka { font-family: 'Fredoka One', cursive; }
