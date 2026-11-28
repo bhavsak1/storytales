@@ -1,0 +1,229 @@
+# StoryGennie Relaunch: Stories Tracker
+
+**Purpose:** the working backlog for the Nov 2026 relaunch. Read together with `relaunch-review.md`, `design.md`, `flavours.md` and `open-items-tracker.md`.
+
+**Created:** 28 Nov 2026
+**Last updated:** 28 Nov 2026
+
+## How to use this file
+
+- Story IDs are `S<n>`. Never reuse an ID. Split a story as `S<n>b`.
+- **Status values:** `Todo`, `In progress`, `In review` (PR open, waiting for owner), `Done` (owner merged and accepted), `Blocked`, `Dropped`.
+- Claude sets a story to `In review` when its PR is open, never `Done`. Only the owner marks `Done`.
+- Add a line to the change log (part 4) when a story is added, split, moved or dropped, or an owner decision changes its scope.
+- Stories are large on purpose: each is built end to end on one branch (code, migration, tests, preview deploy, demo note).
+
+## Definition of done (every story)
+
+1. Acceptance criteria pass.
+2. Unit and end-to-end tests green in CI (local Supabase, `AI_MODE=mock`).
+3. Schema changes only as SQL migrations in `supabase/migrations`. No dashboard-only changes.
+4. Supabase security advisors show no new ERROR findings after the migration.
+5. Deployed to a Vercel preview from the PR branch.
+6. Short demo note in the PR: what to click or run, what to expect.
+7. Nothing merged to `main` without the owner. Owner personally reviews anything touching auth, RLS, storage policies, payments or webhooks.
+
+---
+
+## 1. Stories
+
+### Epic 0: Foundation and safety (do first)
+
+| ID | Story | Depends on | Size | Open items | Status |
+|---|---|---|---|---|---|
+| S1 | Local dev stack, test harness and CI | — | L | | Done |
+| S2 | Lock down data, storage and APIs | S1 | L | | Todo |
+| S3 | Payment-safe book generation | S2 | XL | OI-03 | Todo |
+| S4 | Cost tracking and pricing config | S3 | M | OI-01 | Todo |
+
+### Epic 1: The v2 storefront
+
+| ID | Story | Depends on | Size | Open items | Status |
+|---|---|---|---|---|---|
+| S5 | v2 design system and site shell | S1 | L | OI-02 | Todo |
+| S6 | Home: the sentence is the order form | S5 | L | | Todo |
+| S7 | Guest preview flow | S2, S6 | L | | Todo |
+| S8 | Checkout, reader and My books | S3, S7 | XL | OI-04 | Todo |
+
+### Epic 2: Flavours
+
+| ID | Story | Depends on | Size | Open items | Status |
+|---|---|---|---|---|---|
+| S9 | Flavour framework + Helper books | S8 | L | OI-05, OI-06 | Todo |
+| S10 | StoryGennie Post | S9 | L | OI-07 | Todo |
+| S11 | Heritage edition | S9 | XL | OI-08, OI-09 | Todo |
+| S12 | International: currency, payments, regions | S11 | XL | OI-10, OI-11 | Todo |
+
+### Epic 3: Relaunch
+
+| ID | Story | Depends on | Size | Open items | Status |
+|---|---|---|---|---|---|
+| S13 | Showcase, analytics and launch checklist | S8 (min) | M | | Todo |
+
+S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; flavours follow.
+
+---
+
+## 2. Story details
+
+### S1 · Local dev stack, test harness and CI — Done
+
+**Goal:** every later story can be built and tested safely without touching production or spending AI credits.
+
+**Delivered (PR #1):** local Supabase (`storygennie-local`, ports 55420–55429), baseline migration copied read-only from production, seed test user, `AI_MODE=mock` providers in `lib/providers`, `lib/config.ts`, Vitest unit tests, Playwright e2e of the paid-book path, GitHub Actions CI, README.
+
+**Follow-ups found:** browser-sent confirmation email (S3); `/api/generate-pdf` fetches URLs without the SSRF guard (S2); public storage write policies and anon bucket management (S2).
+
+### S2 · Lock down data, storage and APIs
+
+**Goal:** close every P0 security hole from the review before any promotion.
+
+**Scope**
+
+- New migration (never edit the baseline): foreign keys stories→orders, illustrations→stories and orders, orders.user_id→auth.users; `NOT NULL` where needed; indexes on `user_id` and `order_id`.
+- RLS on `orders`, `stories`, `illustrations`, `profiles` with owner-only policies; server writes use the service role (server only, never in client config).
+- Revoke anon/authenticated `EXECUTE` on `handle_new_user` and `rls_auto_enable`; set `search_path` on `handle_new_user`.
+- Storage: remove public INSERT/UPDATE policies on `storybooks` and the "allow all" policy on `storage.buckets`. Photos and avatars move to a private `child-photos` bucket with short signed URLs. PDFs readable only by their owner (signed URLs).
+- One server auth helper (session from cookies) used by every API route. `userId` is never read from the request body.
+- Generation routes run only for the signed-in user's own order with `payment_status = 'paid'`; free previews within limits.
+- Rate limits (Postgres table): previews, photo checks and colourbook previews per user/IP per day.
+- Delete `/api/test-story`, `/api/test-image`, `test_ssrf.js`, `test_injection.js` and their eslint ignore.
+- `/api/generate-pdf`: every image URL goes through `validateExternalUrl`.
+- Daily Inngest job deletes child photos older than 7 days.
+- Remove `console.log` lines that print user IDs, photo URLs or child details.
+- Turn on leaked-password protection in Supabase Auth.
+
+**Acceptance**
+
+- Supabase security advisor shows no ERROR-level findings.
+- Tests prove: another user's order can't be read; generate fails without payment; the 4th preview in a day is refused; anon storage upload fails; a signed photo URL stops working after expiry.
+- PR lists the exact steps to apply the migration to production and what to check after.
+
+### S3 · Payment-safe book generation
+
+**Goal:** a parent who pays always gets the book they previewed, even if they close the tab.
+
+**Scope**
+
+- Razorpay **webhook** (signature-verified, idempotent) marks the order paid; the browser no longer drives generation.
+- Inngest function `book/generate`, steps: continue the story from the saved preview → illustrate remaining pages → build PDF → save → email (server-side). Each step retries on its own.
+- Preview story and illustrations saved on the order and reused (pages 1–2 kept).
+- Order status machine `draft → previewed → paid → generating → ready | failed`, timestamp per step.
+- Live status for the parent (Realtime or polling), "safe to close", retry for `failed`.
+- Generation failures alert the owner by email.
+
+**Acceptance**
+
+- e2e: pay, close the browser, the book still reaches `ready` and the email is sent (turns the S1 `test.fixme` into a real test).
+- Paid pages 1–2 are identical to the preview.
+- A duplicate webhook doesn't generate twice.
+
+### S4 · Cost tracking and pricing config
+
+**Goal:** know what each book costs before setting prices.
+
+**Scope**
+
+- Log per order: Claude tokens, image calls, model, estimated cost.
+- `prices` table (product, flavour, currency) read by the site; no prices in code (replaces `lib/pricing.ts` constants).
+- Admin page (owner only): orders, status, cost, revenue, margin.
+
+**Acceptance:** every generated order shows a cost; changing a price in the table changes the site without a deploy.
+
+### S5 · v2 design system and site shell
+
+**Goal:** the v2 printed-book look as reusable code, plus the pages every site needs. See `design.md`.
+
+**Scope**
+
+- Design tokens in Tailwind; fonts self-hosted (Young Serif, Kalam, Atkinson Hyperlegible, Noto Sans Devanagari/Gujarati/Tamil) via `@fontsource`, replacing Geist and the Google Fonts CSS imports.
+- Components: offset-shadow buttons, fill-in blank, word picker, envelope, stamp, postmark, book cover, spine shelf, page-corner unlock, stitch progress.
+- Header (Post · Helpers · Heritage · My books · EN/हिंदी), footer, "the back pages" (Questions, Privacy, Refunds, Terms, Contact) with draft legal text.
+- Real meta description, Open Graph images, `next/image`; WCAG AA contrast and keyboard checks.
+
+**Acceptance:** a component preview page shows every component; Lighthouse accessibility ≥ 95; legal pages linked in the footer.
+
+### S6 · Home: the sentence is the order form
+
+**Goal:** build the v2 home (desktop and phone) from the mockups.
+
+**Scope:** sentence form with live cover; word pickers for loves and places; age; EN/हिंदी toggle; showcase shelf (data-driven); Post band; Helpers and Heritage cards; draft saved in the browser and on the server; no login on this page.
+
+**Acceptance:** matches the mockups at 390 px and 1280 px; a filled sentence carries into the preview flow; no invented numbers anywhere.
+
+### S7 · Guest preview flow
+
+**Goal:** a free preview with no sign-up.
+
+**Scope:** Supabase anonymous sign-in for guests (linked to the real account at checkout); photo sheet with parent consent (stored with timestamp) and "skip, draw from words"; painting screen with real progress; preview with the page-corner unlock; "Email me the link" keeps the preview 24 hours; S2 rate limits applied.
+
+**Acceptance:** a guest gets a 2-page preview end to end; consent recorded before any upload; the preview link expires after 24 hours.
+
+### S8 · Checkout, reader and My books
+
+**Goal:** everything after "turn the page".
+
+**Scope:** "This book belongs to" checkout; Google or email OTP sign-in that keeps the guest draft; Razorpay; stitching screen with first-page gift note and "send to family" link; reader with page turns, read-aloud with word highlight (Web Speech API first), Hindi where available, PDF download; My books shelf with statuses (ready, painting, preview expiring) and a referral code (discount for both sides).
+
+**Acceptance:** e2e from home to reading the finished book passes on phone and desktop; a referral code discounts both sides.
+
+### S9 · Flavour framework + Helper books
+
+**Goal:** one engine, many flavours; Helper books first. See `flavours.md`.
+
+**Scope:** `flavour` (story, post, helper, heritage) and `topic` tables with prompt template, extra questions and book extras; 8 Helper topics with calm, no-shaming, no-medical-claim templates; family words / routine / worry questions; reward chart and "For grown-ups" pages in the PDF; Helper landing page and one SEO page per topic; templates editable in the DB.
+
+**Acceptance:** each of the 8 topics generates a book whose text uses the family's words; the reward chart prints on A4 and US Letter.
+
+### S10 · StoryGennie Post
+
+**Goal:** a book for a moment, delivered on a chosen date and time.
+
+**Scope:** occasion catalogue (birthday, Diwali, first day of school, new sibling, scared of the dark, Raksha Bandhan, moving home, other) as flavour topics; address form (to, age, from, loves); date and time picker with time zone (IST default); edit until sent; scheduled delivery via Inngest `sleepUntil` by email (Resend) behind a delivery-channel interface ready for WhatsApp; recipient page via private link token; optional voice note behind a feature flag.
+
+**Acceptance:** a post scheduled 5 minutes ahead arrives on time; edits before then change what arrives; a cancelled post isn't sent.
+
+### S11 · Heritage edition
+
+**Goal:** bilingual books for families abroad.
+
+**Scope:** bilingual pages (family-language script, transliteration, English); glossaries for Hindi, Gujarati, Tamil; parent edits any line before keeping it; PDF from HTML with Noto fonts (headless Chromium) so Indic scripts shape correctly; read-along TTS per language with word highlight and 0.75× speed; grandparent voice recording by link, line by line, TTS fallback.
+
+**Acceptance:** conjuncts render correctly in all 3 scripts in the PDF; audio and highlight stay in sync; a grandparent can record from a phone link.
+
+### S12 · International: currency, payments and regions
+
+**Goal:** sell in USD, GBP and EUR with region-aware stories.
+
+**Scope:** region and currency switcher; `/us` and `/uk` landing pages; Stripe (or Razorpay international) alongside Razorpay INR; region packs (names, family words, places, festivals, spelling); 3–4 house illustration styles chosen by region; COPPA/GDPR consent and privacy text.
+
+**Acceptance:** a US visitor sees USD, pays by card, and gets a US-English book in the region's default style.
+
+### S13 · Showcase, analytics and launch checklist
+
+**Goal:** be ready to advertise.
+
+**Scope:** 4–6 showcase books (incl. Hindi, Helper, Heritage); funnel analytics (home → preview → unlock → paid) and error monitoring; sitemap, robots, structured data; 30-second demo video script; launch checklist (production keys, webhooks, backups, a real test purchase).
+
+**Acceptance:** a real ₹ test purchase in production works end to end; the funnel shows in analytics.
+
+---
+
+## 3. Backlog (not planned yet)
+
+| ID | Item | Source |
+|---|---|---|
+| BL-1 | Return-gift packs (one book per party guest) | Flavour shortlist |
+| BL-2 | Drawing comes alive (child's drawing becomes the hero) | Flavour shortlist |
+| BL-3 | Weekly bedtime chapters (subscription) | Flavour ideas |
+| BL-4 | Family cast (siblings, grandparents, pets) — after character consistency | Flavour ideas |
+| BL-5 | School and class edition | Flavour ideas |
+| BL-6 | Printed hardcover via print-on-demand | Review |
+| BL-7 | Idea A "Story deck" (picture cards, sequels, printable bedtime cards) | Ideas A and B canvas |
+
+## 4. Change log
+
+| Date | Change |
+|---|---|
+| 28 Nov 2026 | Tracker created from the Stories doc. 13 stories S1–S13, backlog BL-1 to BL-7 |
+| 28 Nov 2026 | S1 Done (owner merged PR #1) |
