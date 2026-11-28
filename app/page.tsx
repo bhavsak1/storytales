@@ -1,8 +1,13 @@
 import Link from 'next/link'
-import { STORY_PLANS } from '@/lib/pricing'
+import { STORY_PLANS, priceOf } from '@/lib/pricing'
+import { getPrices } from '@/lib/server/prices'
 import { TrackedCTA } from './components/TrackedCTA'
 
-export default function LandingPage() {
+// Prices come from the database; refresh at most once a minute.
+export const revalidate = 60
+
+export default async function LandingPage() {
+  const prices = await getPrices()
   const books = [
     { emoji: '🐉', title: "Aria's Dragon Quest", bg: '#FFF0D0' },
     { emoji: '🚀', title: "Rohan's Space Trip", bg: '#E8F5FF' },
@@ -23,7 +28,7 @@ export default function LandingPage() {
     { emoji: '🦄', title: "Mia's Enchanted Forest", theme: 'Enchanted Forest', age: '4 years', bg: '#F0FFE8', text: "Deep in the forest behind her dadi's village, little Mia heard a melody that only she could follow..." },
   ]
 
-  const plans = STORY_PLANS
+  const plans = STORY_PLANS.map((p) => ({ ...p, ...priceOf(p.product, prices) }))
 
   const trust = [
     { icon: '🎨', text: 'AI illustrated' },

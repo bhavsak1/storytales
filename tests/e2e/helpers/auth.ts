@@ -27,3 +27,21 @@ export async function signIn(email: string) {
 export async function resetRateLimits() {
   await serviceClient().from('rate_limits').delete().neq('bucket', '')
 }
+
+/**
+ * Signs in the way the browser does (@supabase/ssr cookies) and returns the
+ * cookies, so server components that read the cookie session can be tested.
+ */
+export async function sessionCookies(email: string) {
+  const { createServerClient } = await import('@supabase/ssr')
+  const jar = new Map<string, string>()
+  const client = createServerClient(url, anonKey, {
+    cookies: {
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (list) => list.forEach(({ name, value }) => (value ? jar.set(name, value) : jar.delete(name))),
+    },
+  })
+  const { error } = await client.auth.signInWithPassword({ email, password: 'test-password-123' })
+  if (error) throw new Error(`sign-in failed for ${email}`)
+  return [...jar].map(([name, value]) => ({ name, value, domain: 'localhost', path: '/' }))
+}

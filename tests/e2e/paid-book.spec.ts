@@ -97,6 +97,11 @@ test('a paid order produces the full book, PDF and email, keeping the preview pa
 
   const { emails } = await (await request.get('/api/dev/outbox')).json()
   expect(emails.filter((e: { html: string }) => e.html.includes(story!.id))).toHaveLength(1)
+
+  // S4: the order shows what it cost (preview + book).
+  const { data: costs } = await db.from('order_costs').select('stage, cost_usd').eq('order_id', order.orderId)
+  expect(new Set(costs!.map((c) => c.stage))).toEqual(new Set(['preview', 'book']))
+  expect(costs!.reduce((s, c) => s + Number(c.cost_usd), 0)).toBeGreaterThan(0)
 })
 
 test('pay, close the browser: the webhook alone gets the book to ready and emailed', async ({ request }) => {

@@ -20,7 +20,11 @@ export function getAnthropic(): MessagesApi {
         model: 'mock',
         content: [{ type: 'text', text: mockClaudeText(params) }],
         stop_reason: 'end_turn',
-        usage: { input_tokens: 0, output_tokens: 0 },
+        // Rough token counts (4 chars ≈ 1 token) so cost tracking has data.
+        usage: {
+          input_tokens: Math.ceil(JSON.stringify(params.messages).length / 4),
+          output_tokens: Math.ceil(mockClaudeText(params).length / 4),
+        },
       }),
     },
   }

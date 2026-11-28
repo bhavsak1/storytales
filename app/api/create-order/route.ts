@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     if (!user) return unauthorized()
 
     const body = await request.json()
-    const input = parseOrderInput(body, user.id, user.email)
+    const input = await parseOrderInput(body, user.id, user.email)
     if (!input.child_name) return NextResponse.json({ error: 'Child name is required.' }, { status: 400 })
 
     const admin = getAdminClient()

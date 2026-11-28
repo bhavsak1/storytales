@@ -6,6 +6,7 @@ import { getAdminClient } from '@/lib/server/admin'
 import { downloadChildPhoto } from '@/lib/server/storage'
 import type { OrderRow } from '@/lib/server/orders'
 import { getStoryForOrder } from '@/lib/server/books'
+import { CostMeter } from '@/lib/server/costs'
 import { continuationNote, keepPreviewPages } from './storybook'
 
 interface ColoringPage {
@@ -18,7 +19,11 @@ interface ColoringPage {
 }
 
 /** Describes the child from their private photo, for the illustrator. */
-export async function describeChildFromPhoto(photoPath: string, childName: string): Promise<string | null> {
+export async function describeChildFromPhoto(
+  photoPath: string,
+  childName: string,
+  meter?: CostMeter
+): Promise<string | null> {
   try {
     const photo = await downloadChildPhoto(photoPath)
     const visionResult = await getAnthropic().messages.create({
@@ -47,6 +52,7 @@ Return only a single paragraph description, no JSON, no markdown. Use the name $
         ],
       }],
     })
+    meter?.claude(config.models.vision, visionResult.usage)
     const descText = visionResult.content[0].type === 'text' ? visionResult.content[0].text : ''
     return descText.trim() || null
   } catch {
@@ -66,9 +72,10 @@ export async function writeLearningBook(order: OrderRow): Promise<string> {
   const mode = d.mode === '123' ? '123' : 'abc'
   const pageCount = Math.min(Math.max(Number(d.pageCount) || (mode === 'abc' ? 26 : 10), 1), 26)
 
+  const meter = new CostMeter('book')
   let characterDescription = `${childName} is a cheerful child with big bright eyes and a warm smile, wearing colorful clothes.`
   if (d.photoPath) {
-    characterDescription = (await describeChildFromPhoto(d.photoPath, childName)) ?? characterDescription
+    characterDescription = (await describeChildFromPhoto(d.photoPath, childName, meter)) ?? characterDescription
   }
 
     // ── Step 3: Build Claude prompt for learning book ───
@@ -127,6 +134,8 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt + continuationNote(order.preview) }],
     })
+    meter.claude(config.models.story, message.usage)
+    await meter.save(order.id)
     const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
     const story = JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
     const pages = keepPreviewPages(story.pages as ColoringPage[], order.preview)
@@ -173,6 +182,10 @@ export async function illustrateLearningBook(order: OrderRow, storyId: string): 
       return r.data.images[0].url
     })
   )
+
+  const meter = new CostMeter('book')
+  meter.images('fal-ai/flux/schnell', pages.filter((p) => !previewImages.get(p.page)).length)
+  await meter.save(order.id)
 
   const { error } = await admin.from('illustrations').insert(
     urls.map((url, index) => ({

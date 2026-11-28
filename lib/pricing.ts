@@ -1,86 +1,100 @@
-// ── Single source of truth for all pricing across the app ──
+// Plan names, copy and features live here. Prices do NOT: they come from the
+// `prices` table (see lib/server/prices.ts and /api/prices), so the owner can
+// change a price without a deploy.
+
+export interface PriceRow {
+  product: string
+  flavour: string
+  currency: string
+  amount_minor: number
+  compare_at_minor: number | null
+  coming_soon: boolean
+}
 
 export interface StoryPlan {
+  product: string            // key in the prices table
   name: string
-  price: string
-  originalPrice?: string
-  amountPaise: number        // Razorpay amount in paise
   desc: string
   features: string[]
   popular: boolean
-  comingSoon: boolean
   value: string              // delivery type key: 'digital', 'print', 'both'
   emoji: string
   shortDesc: string          // short description for delivery picker
 }
 
 export interface ColorbookPlan {
+  product: string
   name: string
-  price: string
-  originalPrice?: string
-  amountPaise: number
   desc: string
-  comingSoon: boolean
   emoji: string
 }
 
-// ── Story delivery plans ──
 export const STORY_PLANS: StoryPlan[] = [
   {
+    product: 'storybook_digital',
     name: 'Digital PDF',
-    price: '₹50',
-    originalPrice: '₹299',
-    amountPaise: 5000,       // ₹50 = 5000 paise
     desc: 'Download instantly. Read on any device.',
     features: ['Personalized story', 'AI illustrations', 'PDF download', 'Email delivery'],
     popular: true,
-    comingSoon: false,
     value: 'digital',
     emoji: '📲',
     shortDesc: 'Download instantly',
   },
   {
+    product: 'storybook_print',
     name: 'Printed Hardcover',
-    price: '₹1,199',
-    amountPaise: 119900,
     desc: 'Premium full-color book delivered to your door.',
     features: ['Everything in Digital', 'Hardcover print', 'Ships in 5-7 days', 'Gift ready'],
     popular: false,
-    comingSoon: true,
     value: 'print',
     emoji: '📦',
     shortDesc: 'Ships in 5-7 days',
   },
   {
+    product: 'storybook_both',
     name: 'Both',
-    price: '₹1,399',
-    amountPaise: 139900,
     desc: 'Best value — PDF now, hardcover later.',
     features: ['Everything included', 'PDF instantly', 'Hardcover shipped', 'Best value'],
     popular: false,
-    comingSoon: true,
     value: 'both',
     emoji: '🎁',
     shortDesc: 'PDF + hardcover',
   },
 ]
 
-// ── Coloring book plan ──
 export const COLORBOOK_PLAN: ColorbookPlan = {
+  product: 'colorbook_digital',
   name: 'Digital PDF',
-  price: '₹50',
-  originalPrice: '₹299',
-  amountPaise: 5000,
   desc: 'Download instantly & print at home',
-  comingSoon: false,
   emoji: '🖨️',
 }
 
-// ── Helpers ──
-export function getStoryPlanByValue(value: string): StoryPlan | undefined {
-  return STORY_PLANS.find(p => p.value === value)
+/** The product a book type is charged as today (digital only for now). */
+export function productFor(bookType: 'storybook' | 'coloringbook'): string {
+  return bookType === 'coloringbook' ? COLORBOOK_PLAN.product : 'storybook_digital'
 }
 
-export function getActivePlan(): StoryPlan {
-  return STORY_PLANS.find(p => !p.comingSoon) || STORY_PLANS[0]
+export function formatPrice(minor: number, currency = 'INR'): string {
+  const major = minor / 100
+  if (currency === 'INR') return `₹${major.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+  return new Intl.NumberFormat('en', { style: 'currency', currency }).format(major)
+}
+
+export interface Priced {
+  price: string              // '' until prices load or if missing
+  originalPrice?: string
+  amountMinor: number | null
+  comingSoon: boolean
+}
+
+/** Joins a plan with its row from the prices table. */
+export function priceOf(product: string, prices: PriceRow[] | null, currency = 'INR', flavour = 'standard'): Priced {
+  const row = prices?.find((p) => p.product === product && p.currency === currency && p.flavour === flavour)
+  if (!row) return { price: '', amountMinor: null, comingSoon: prices !== null }
+  return {
+    price: formatPrice(row.amount_minor, row.currency),
+    originalPrice: row.compare_at_minor ? formatPrice(row.compare_at_minor, row.currency) : undefined,
+    amountMinor: row.amount_minor,
+    comingSoon: row.coming_soon,
+  }
 }

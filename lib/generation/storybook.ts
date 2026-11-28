@@ -13,6 +13,7 @@ import { getAdminClient } from '@/lib/server/admin'
 import { signedPhotoUrl } from '@/lib/server/storage'
 import type { OrderPreview, OrderRow } from '@/lib/server/orders'
 import { getStoryForOrder } from '@/lib/server/books'
+import { CostMeter } from '@/lib/server/costs'
 
 export function illustrationRequest(sceneDesc: string, photoUrl: string | null) {
   return {
@@ -82,6 +83,9 @@ export async function writeStorybook(order: OrderRow): Promise<string> {
     system: systemPrompt,
     messages: [{ role: 'user', content: userPrompt + continuationNote(order.preview) }],
   })
+  const meter = new CostMeter('book')
+  meter.claude(config.models.story, message.usage)
+  await meter.save(order.id)
   const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
   const story = JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
   const pages = keepPreviewPages(story.pages as StoryPage[], order.preview)
@@ -126,6 +130,10 @@ export async function illustrateStorybook(order: OrderRow, storyId: string): Pro
       return r.data.images[0].url
     })
   )
+
+  const meter = new CostMeter('book')
+  meter.images(photoUrl ? 'wan/v2.6/image-to-image' : 'fal-ai/flux/schnell', targets.filter((p) => !previewImages.get(p.page)).length)
+  await meter.save(order.id)
 
   const { error } = await admin.from('illustrations').insert(
     urls.map((url, i) => ({

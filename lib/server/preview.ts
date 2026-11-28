@@ -9,7 +9,7 @@ export async function savePreviewOrder(
   userEmail: string | undefined,
   preview: OrderPreview
 ): Promise<string | null> {
-  const input = parseOrderInput(body, userId, userEmail)
+  const input = await parseOrderInput(body, userId, userEmail)
   const { data, error } = await getAdminClient()
     .from('orders')
     .insert({

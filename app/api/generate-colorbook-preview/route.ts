@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
 import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
 import { savePreviewOrder } from '@/lib/server/preview'
+import { CostMeter } from '@/lib/server/costs'
 import { isOwnPhotoPath } from '@/lib/server/storage'
 import { describeChildFromPhoto } from '@/lib/generation/learning-book'
 
@@ -32,12 +33,13 @@ export async function POST(request: Request) {
     if (!(await consumeLimit('preview', [`user:${user.id}`, `ip:${requestIp(request)}`]))) return tooMany()
 
     const body = await request.json()
+    const meter = new CostMeter('preview')
     const { childName, age, interests, mode, photoPath } = body
 
     // ── Extract child description from the private photo ───
     let characterDescription = `${childName} is a cheerful child with big bright eyes and a warm smile, wearing colorful clothes.`
     if (isOwnPhotoPath(user.id, photoPath)) {
-      characterDescription = (await describeChildFromPhoto(photoPath, childName)) ?? characterDescription
+      characterDescription = (await describeChildFromPhoto(photoPath, childName, meter)) ?? characterDescription
     }
 
     // ── Generate 2-page story preview ───
@@ -77,6 +79,7 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
 
     const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
     const cleaned = rawText.replace(/```json/g, '').replace(/```/g, '').trim()
+    meter.claude(config.models.story, message.usage)
     const story = JSON.parse(cleaned)
 
     // ── Generate 2 illustrations ───
@@ -98,11 +101,13 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
       (r: { data: { images: { url: string }[] } }) => r.data.images[0].url
     )
 
+    meter.images('fal-ai/flux/schnell', illustrations.length)
     const orderId = await savePreviewOrder({ ...body, bookType: 'coloringbook' }, user.id, user.email, {
       title: story.title,
-      pages: story.pages,
+      pages: story.pages.slice(0, 2),
       illustrations,
     })
+    await meter.save(orderId)
 
     return NextResponse.json({
       success: true,

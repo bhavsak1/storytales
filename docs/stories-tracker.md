@@ -34,7 +34,7 @@
 | S1 | Local dev stack, test harness and CI | — | L | | Done |
 | S2 | Lock down data, storage and APIs | S1 | L | | In review |
 | S3 | Payment-safe book generation | S2 | XL | OI-03 | In review |
-| S4 | Cost tracking and pricing config | S3 | M | OI-01 | Todo |
+| S4 | Cost tracking and pricing config | S3 | M | OI-01 | In review |
 
 ### Epic 1: The v2 storefront
 

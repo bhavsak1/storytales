@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import Link from 'next/link'
 import PaymentScript from '@/app/components/PaymentScript'
-import { STORY_PLANS, getActivePlan } from '@/lib/pricing'
+import { STORY_PLANS, priceOf } from '@/lib/pricing'
+import { usePrices } from '@/app/components/usePrices'
 import { trackEvent } from '@/lib/analytics'
 import { useBookStatus, retryBook } from '@/app/components/useBookStatus'
 
@@ -72,7 +73,7 @@ const LENGTHS = [
   { label: 'Epic Tale', emoji: '🏆', pages: '8 pages', value: '8' },
 ]
 
-const DELIVERY = STORY_PLANS
+const DELIVERY_PLANS = STORY_PLANS
 
 export default function Home() {
   const [step, setStep] = useState(1)
@@ -105,6 +106,8 @@ const [previewData, setPreviewData] = useState<{ title: string; pages: { page: n
 const [previewLoading, setPreviewLoading] = useState(false)
 const [paymentLoading, setPaymentLoading] = useState(false)
 const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
+const prices = usePrices()
+const DELIVERY = DELIVERY_PLANS.map((p) => ({ ...p, ...priceOf(p.product, prices) }))
 
 useBookStatus<StoryPage>(
   savedOrderId,
@@ -856,7 +859,7 @@ const removePhoto = () => {
                   disabled={paymentLoading}
                   className={`w-full py-4 rounded-xl fredoka text-lg transition-all ${paymentLoading ? 'bg-amber-200 text-amber-400 cursor-not-allowed' : 'btn-primary cursor-pointer'}`}
                 >
-                  {paymentLoading ? 'Processing...' : `Pay ${getActivePlan().price} — Digital PDF 📲`}
+                  {paymentLoading ? 'Processing...' : `Pay ${priceOf('storybook_digital', prices).price} — Digital PDF 📲`}
                 </button>
 
                 <button

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { validateExternalUrl } from '@/lib/security'
 import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
 import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
+import { CostMeter } from '@/lib/server/costs'
 import { isAllowedImageType, signedPhotoUrl, uploadChildPhoto } from '@/lib/server/storage'
 
 export const dynamic = 'force-dynamic'
@@ -62,9 +63,12 @@ export async function POST(request: Request) {
       }],
     })
 
+    const meter = new CostMeter('photo')
+    meter.claude(config.models.vision, validation.usage)
     const validationText = validation.content[0].type === 'text' ? validation.content[0].text : ''
     const validationResult = JSON.parse(validationText.replace(/```json/g, '').replace(/```/g, '').trim())
     if (!validationResult.is_valid) {
+      await meter.save(null)
       return NextResponse.json({
         valid: false,
         error: validationResult.reason || 'Please upload a clear photo of a child.',
@@ -76,6 +80,7 @@ export async function POST(request: Request) {
     // Colouring books use the original photo (described by Claude later).
     const mode = new URL(request.url).searchParams.get('mode')
     if (mode === 'coloringbook') {
+      await meter.save(null)
       return NextResponse.json({ valid: true, photoPath: originalPath, photoUrl: await signedPhotoUrl(originalPath) })
     }
 
@@ -96,6 +101,8 @@ export async function POST(request: Request) {
       },
     })
 
+    meter.images('wan/v2.6/image-to-image', 1)
+    await meter.save(null)
     const safeAvatarUrl = await validateExternalUrl(avatarResult.data.images[0].url)
     const avatarResponse = await fetch(safeAvatarUrl, { redirect: 'error' })
     if (!avatarResponse.ok) throw new Error('Avatar download failed')

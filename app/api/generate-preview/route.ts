@@ -3,6 +3,7 @@ import { config } from '@/lib/config'
 import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
 import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
 import { savePreviewOrder } from '@/lib/server/preview'
+import { CostMeter } from '@/lib/server/costs'
 import { isOwnPhotoPath, signedPhotoUrl } from '@/lib/server/storage'
 import { illustrationRequest } from '@/lib/generation/storybook'
 import { NextResponse } from 'next/server'
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     if (!(await consumeLimit('preview', [`user:${user.id}`, `ip:${requestIp(request)}`]))) return tooMany()
 
     const body = await request.json()
+    const meter = new CostMeter('preview')
     const { childName, age, interests, theme, gender, photoPath } = body
     const photoUrl = isOwnPhotoPath(user.id, photoPath) ? await signedPhotoUrl(photoPath) : null
 
@@ -41,6 +43,7 @@ export async function POST(request: Request) {
       messages: [{ role: 'user', content: userPrompt }],
     })
 
+    meter.claude(config.models.story, message.usage)
     const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
     const cleaned = rawText.replace(/```json/g, '').replace(/```/g, '').trim()
 
@@ -112,11 +115,13 @@ export async function POST(request: Request) {
       return pageIndex !== -1 ? illustrationUrls[pageIndex] : null
     })
 
+    meter.images(photoUrl ? 'wan/v2.6/image-to-image' : 'fal-ai/flux/schnell', illustrationUrls.length)
     const orderId = await savePreviewOrder({ ...body, bookType: 'storybook' }, user.id, user.email, {
       title: story.title,
       pages: story.pages,
       illustrations,
     })
+    await meter.save(orderId)
 
     return NextResponse.json({
       success: true,

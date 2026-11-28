@@ -1,12 +1,13 @@
 // Turns the browser's form into order columns. Prices and owner always come
 // from the server; text fields are trimmed and length-capped.
-import { COLORBOOK_PLAN, getActivePlan } from '@/lib/pricing'
+import { productFor } from '@/lib/pricing'
+import { chargeFor } from './prices'
 import { isOwnPhotoPath } from './storage'
 import type { BookType } from './orders'
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
-export function parseOrderInput(body: Record<string, unknown>, userId: string, userEmail?: string) {
+export async function parseOrderInput(body: Record<string, unknown>, userId: string, userEmail?: string) {
   const bookType: BookType = body.bookType === 'coloringbook' ? 'coloringbook' : 'storybook'
   const mode = body.mode === '123' ? '123' : 'abc'
   return {
@@ -17,7 +18,8 @@ export function parseOrderInput(body: Record<string, unknown>, userId: string, u
     theme: bookType === 'coloringbook' ? (mode === 'abc' ? 'ABC Adventure' : '123 World') : str(body.theme, 200),
     delivery_type: 'digital',
     book_type: bookType,
-    amount: bookType === 'coloringbook' ? COLORBOOK_PLAN.amountPaise : getActivePlan().amountPaise,
+    // Always the live price from the prices table, never from the browser.
+    amount: await chargeFor(productFor(bookType)),
     details: {
       gender: str(body.gender, 40),
       storyLength: str(body.storyLength, 10),
@@ -29,4 +31,4 @@ export function parseOrderInput(body: Record<string, unknown>, userId: string, u
   }
 }
 
-export type OrderInput = ReturnType<typeof parseOrderInput>
+export type OrderInput = Awaited<ReturnType<typeof parseOrderInput>>

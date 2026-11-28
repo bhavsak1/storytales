@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import Link from 'next/link'
 import PaymentScript from '@/app/components/PaymentScript'
-import { COLORBOOK_PLAN } from '@/lib/pricing'
+import { COLORBOOK_PLAN, priceOf } from '@/lib/pricing'
+import { usePrices } from '@/app/components/usePrices'
 import { useBookStatus, retryBook } from '@/app/components/useBookStatus'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -73,6 +74,8 @@ export default function CreateColorbook() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [photoPath, setPhotoPath] = useState<string | null>(null)
   const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
+  const prices = usePrices()
+  const colorPrice = priceOf(COLORBOOK_PLAN.product, prices)
 
   useBookStatus<ColoringPage>(
     savedOrderId,
@@ -534,8 +537,8 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                     <div className="text-xs text-amber-600">{COLORBOOK_PLAN.desc}</div>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="fredoka text-xl text-green-600">{COLORBOOK_PLAN.price}</span>
-                    {COLORBOOK_PLAN.originalPrice && <span className="text-sm text-amber-400 line-through">{COLORBOOK_PLAN.originalPrice}</span>}
+                    <span className="fredoka text-xl text-green-600">{colorPrice.price}</span>
+                    {colorPrice.originalPrice && <span className="text-sm text-amber-400 line-through">{colorPrice.originalPrice}</span>}
                   </div>
                 </div>
               </div>
@@ -546,7 +549,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                   <div className="flex justify-between"><span className="text-amber-600">Child</span><span className="font-bold text-amber-900">{formData.childName}, {formData.age}</span></div>
                   <div className="flex justify-between"><span className="text-amber-600">Book Type</span><span className="font-bold text-amber-900">Coloring Book ({formData.mode.toUpperCase()})</span></div>
                   <div className="flex justify-between"><span className="text-amber-600">Length</span><span className="font-bold text-amber-900">{formData.pageCount} pages</span></div>
-                  <div className="flex justify-between"><span className="text-amber-600">Total</span><span className="font-bold text-amber-900">{COLORBOOK_PLAN.price}</span></div>
+                  <div className="flex justify-between"><span className="text-amber-600">Total</span><span className="font-bold text-amber-900">{colorPrice.price}</span></div>
                 </div>
               </div>
 
@@ -642,7 +645,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                   disabled={paymentLoading}
                   className={`w-full py-4 rounded-xl fredoka text-lg transition-all ${paymentLoading ? 'bg-amber-200 text-amber-400 cursor-not-allowed' : 'btn-primary cursor-pointer'}`}
                 >
-                  {paymentLoading ? 'Processing...' : `Pay ${COLORBOOK_PLAN.price} — Digital PDF 🖨️`}
+                  {paymentLoading ? 'Processing...' : `Pay ${colorPrice.price} — Digital PDF 🖨️`}
                 </button>
 
                 <button
