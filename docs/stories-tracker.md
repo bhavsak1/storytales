@@ -43,7 +43,7 @@
 | S5 | v2 design system and site shell | S1 | L | OI-02 | In review |
 | S6 | Home: the sentence is the order form | S5 | L | | In review |
 | S7 | Guest preview flow | S2, S6 | L | | In review |
-| S8 | Checkout, reader and My books | S3, S7 | XL | OI-04 | Todo |
+| S8 | Checkout, reader and My books | S3, S7 | XL | OI-04 | In review |
 
 ### Epic 2: Flavours
 
@@ -233,3 +233,4 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 | 28 Nov 2026 | S5 In review. Fonts self-hosted via fontsource; v1 pages keep Google Fonts until S6–S8 replace them. Added AA-safe "strong" vermilion and green for small text. Policy pages are drafts pending OI-02 |
 | 28 Nov 2026 | S6 In review. Post band, Helpers and Heritage cards show "soon" until S9–S11 (no "Send a story by Post" button yet). Shelf reads `lib/showcase.ts`, empty until S13 adds real books, so the heading reads "Their book goes on this shelf." "No sign-up to peek" and "gift it on WhatsApp" left out of the home copy until S7/S8 make them true. The CTA carries the sentence into today's /create page; S7 replaces that with the guest preview |
 | 28 Nov 2026 | S7 In review. Consent is now required before any photo upload on every page, so the v1 /create and /create-colorbook pages gained a parent/guardian checkbox too. The preview's "turn the page" corner goes to today's /create checkout until S8 builds "This book belongs to". "Email me the link" sends a signed link (new env `PREVIEW_LINK_SECRET`). Painting progress is per page (writing, then page 1 of 2, 2 of 2), not a seconds countdown |
+| 28 Nov 2026 | S8 In review. Referral (OI-04 lean): same discount both sides, amount in the `prices` table (`referral_discount`, seeded ₹10, owner to set). Sign-in at checkout uses a 6-digit email code (new Supabase email templates) or Google; the guest's preview is claimed by the account. My books moved to `/books` (`/orders` redirects). Read-aloud is English only: Hindi reading waits until books have Hindi text (S11). The making screen shows real steps (story, pictures, PDF), not per-page counts |

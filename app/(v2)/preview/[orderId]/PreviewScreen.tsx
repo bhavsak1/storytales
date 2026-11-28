@@ -105,7 +105,7 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
               <>
                 <span className="absolute left-6 bottom-8 font-hand text-lg text-muted-warm -rotate-2">same story continues ↗</span>
                 {data.priceLabel && data.morePages > 0 && (
-                  <PageCornerUnlock href="/create?from=home" morePages={data.morePages} price={data.priceLabel} />
+                  <PageCornerUnlock href={`/checkout/${orderId}`} morePages={data.morePages} price={data.priceLabel} />
                 )}
               </>
             ) : (
@@ -119,7 +119,7 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
             )}
           </article>
           <p className="m-0 text-center text-sm text-[#C9CDE6]">
-            Turning the page asks you to sign in, then pay by UPI or card through Razorpay.
+            Turning the page asks for Google or email, then UPI or card via Razorpay.
           </p>
         </div>
       </FlowFrame>

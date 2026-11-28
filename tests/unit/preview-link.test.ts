@@ -40,3 +40,13 @@ describe('preview helpers', () => {
     expect(parseStoryJson(raw).pages).toHaveLength(1)
   })
 })
+
+describe('family links', () => {
+  it('a preview link never opens the reader, and the other way round', async () => {
+    const { signLink, verifyLink } = await import('@/lib/server/preview-link')
+    const exp = new Date(Date.now() + 60_000)
+    expect(verifyLink('read', ID, signLink('read', ID, exp))).toBe(true)
+    expect(verifyLink('read', ID, signLink('preview', ID, exp))).toBe(false)
+    expect(verifyLink('preview', ID, signLink('read', ID, exp))).toBe(false)
+  })
+})

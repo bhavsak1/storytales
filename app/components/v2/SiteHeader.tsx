@@ -7,7 +7,7 @@ const NAV: { label: string; href: string | null }[] = [
   { label: 'Post', href: null },
   { label: 'Helpers', href: null },
   { label: 'Heritage', href: null },
-  { label: 'My books', href: '/orders' },
+  { label: 'My books', href: '/books' },
 ]
 
 export function Wordmark({ className = '' }: { className?: string }) {

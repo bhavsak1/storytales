@@ -29,6 +29,9 @@ export interface OrderRow {
   preview: OrderPreview | null
   attempts: number
   email_sent_at: string | null
+  gift?: boolean
+  previewed_at?: string | null
+  created_at?: string
 }
 
 export type OrderStatus = 'draft' | 'previewed' | 'paid' | 'generating' | 'ready' | 'failed'
@@ -41,7 +44,7 @@ export interface OrderPreview {
 }
 
 const COLUMNS =
-  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at'
+  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at, gift, previewed_at, created_at'
 
 /** The order, only if it belongs to this user. */
 export async function getOwnOrder(userId: string, orderId: unknown): Promise<OrderRow | null> {

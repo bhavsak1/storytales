@@ -3,6 +3,7 @@ import { getAdminClient } from '@/lib/server/admin'
 import { getOrderByRazorpayId, markPaid } from '@/lib/server/orders'
 import { validWebhookSignature } from '@/lib/server/razorpay'
 import { enqueueBookGeneration } from '@/lib/jobs/queue'
+import { settleReferral } from '@/lib/server/referrals'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ignored: true })
     }
     if (await markPaid(order.id, payment.id)) {
+      await settleReferral(order.id)
       await enqueueBookGeneration(order.id, order.attempts)
     }
     return NextResponse.json({ ok: true })

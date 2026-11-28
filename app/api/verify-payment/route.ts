@@ -3,6 +3,7 @@ import { getRequestUser, unauthorized } from '@/lib/server/auth'
 import { getOrderByRazorpayId, markPaid } from '@/lib/server/orders'
 import { validCheckoutSignature } from '@/lib/server/razorpay'
 import { enqueueBookGeneration } from '@/lib/jobs/queue'
+import { settleReferral } from '@/lib/server/referrals'
 
 // Fast path after Razorpay checkout: confirms the payment and starts the job,
 // then returns at once. The webhook does the same if the tab is closed first;
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     }
 
     if (await markPaid(order.id, String(razorpay_payment_id))) {
+      await settleReferral(order.id)
       await enqueueBookGeneration(order.id, order.attempts)
     }
     return NextResponse.json({ success: true, orderId: order.id })

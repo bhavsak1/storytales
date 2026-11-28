@@ -4,6 +4,7 @@ import { getAdminClient } from '@/lib/server/admin'
 import { getRequestUser, unauthorized } from '@/lib/server/auth'
 import { parseOrderInput } from '@/lib/server/order-input'
 import { getOwnOrder } from '@/lib/server/orders'
+import { quote } from '@/lib/server/referrals'
 
 // Creates the Razorpay order for a draft or previewed order. Pass the
 // `orderId` from the preview so the paid book reuses the preview pages.
@@ -11,6 +12,10 @@ export async function POST(request: Request) {
   try {
     const user = await getRequestUser(request)
     if (!user) return unauthorized()
+    // A guest keeps their book under a real account: sign in before paying.
+    if (user.is_anonymous) {
+      return NextResponse.json({ error: 'Please sign in with Google or your email first.' }, { status: 401 })
+    }
 
     const body = await request.json()
     const input = await parseOrderInput(body, user.id, user.email)
@@ -26,7 +31,16 @@ export async function POST(request: Request) {
       // Keep the previewed story inputs; take the checkout fields from the form.
       const { error } = await admin
         .from('orders')
-        .update({ amount: input.amount, details: { ...existing.details, ...input.details, photoPath: existing.details.photoPath ?? input.details.photoPath } })
+        .update({
+          amount: input.amount,
+          // Only fields the checkout actually sent; never blank out the
+          // preview's choices (e.g. story length) with empty values.
+          details: {
+            ...existing.details,
+            ...Object.fromEntries(Object.entries(input.details).filter(([, v]) => v !== '' && v !== null && v !== undefined)),
+            photoPath: existing.details.photoPath ?? input.details.photoPath,
+          },
+        })
         .eq('id', existing.id)
       if (error) throw new Error('update failed')
       orderId = existing.id
@@ -40,9 +54,23 @@ export async function POST(request: Request) {
       orderId = data.id
     }
 
-    const { data: order } = await admin.from('orders').select('amount').eq('id', orderId).single()
+    // The price comes from the prices table; a friend's code (first book) or
+    // an earned credit come off it. Both are checked on the server.
+    const q = await quote(user.id, input.amount, body.referralCode, orderId)
+    const { error: priceError } = await admin
+      .from('orders')
+      .update({
+        amount: q.total,
+        referral_code: q.code,
+        discount_minor: q.codeDiscount,
+        credit_id: q.creditId,
+        gift: body.gift === true,
+      })
+      .eq('id', orderId)
+    if (priceError) throw new Error('price update failed')
+
     const razorpayOrder = await getRazorpay().orders.create({
-      amount: order!.amount,
+      amount: q.total,
       currency: 'INR',
       receipt: `SG-${orderId.substring(0, 36)}`,
       notes: { orderId },

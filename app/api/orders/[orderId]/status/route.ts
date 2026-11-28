@@ -14,7 +14,22 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   const order = await getOwnOrder(user.id, orderId)
   if (!order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
 
-  if (order.status !== 'ready') return NextResponse.json({ status: order.status })
+  if (order.status !== 'ready') {
+    // Real steps for the "stitching" screen: is the story written, are the
+    // pictures painted, is the PDF bound?
+    const story = await getStoryForOrder(order.id)
+    const { count } = await getAdminClient()
+      .from('illustrations')
+      .select('id', { count: 'exact', head: true })
+      .eq('order_id', order.id)
+    return NextResponse.json({
+      status: order.status,
+      childName: order.child_name,
+      gift: order.gift ?? false,
+      dedication: order.details?.dedication ?? '',
+      steps: { written: !!story, painted: (count ?? 0) > 0, bound: !!story?.pdf_path },
+    })
+  }
 
   const story = await getStoryForOrder(order.id)
   const { data: ills } = await getAdminClient()
@@ -25,6 +40,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   const pages = (story?.pages_json ?? []) as { page: number }[]
   return NextResponse.json({
     status: order.status,
+    childName: order.child_name,
+    dedication: order.details?.dedication ?? '',
+    steps: { written: true, painted: true, bound: true },
     story: story ? { title: story.title, pages } : null,
     illustrations: pages.map((p) => byPage.get(p.page) ?? null),
     pdfUrl: story?.pdf_url ?? null,
