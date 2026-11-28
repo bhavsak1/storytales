@@ -1,4 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { getAnthropic, getFal } from '@/lib/providers'
+import { config } from '@/lib/config'
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { validateExternalUrl } from '@/lib/security'
@@ -20,7 +21,7 @@ interface ColoringPage {
 // Main API handler
 // ─────────────────────────────────────────────
 
-const anthropic = new Anthropic()
+const anthropic = getAnthropic()
 
 export async function POST(request: Request) {
   try {
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
         const contentType = photoResponse.headers.get('content-type') || 'image/jpeg'
 
         const visionResult = await anthropic.messages.create({
-          model: 'claude-sonnet-4-5',
+          model: config.models.story,
           max_tokens: 300,
           messages: [{
             role: 'user',
@@ -178,7 +179,7 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
 
     // ── Step 4: Generate story with Claude ───
     const message = await anthropic.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: config.models.story,
       max_tokens: 8192,
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
@@ -209,8 +210,7 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
     console.log('Story saved:', savedStory.id)
 
     // ── Step 6: Generate line-art illustrations ───
-    const { fal } = await import('@fal-ai/client')
-    fal.config({ credentials: process.env.FAL_KEY })
+    const fal = await getFal()
 
     console.log(`Generating ${story.pages.length} coloring page illustrations...`)
 
