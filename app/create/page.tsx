@@ -11,6 +11,7 @@ import { STORY_PLANS, priceOf } from '@/lib/pricing'
 import { usePrices } from '@/app/components/usePrices'
 import { trackEvent } from '@/lib/analytics'
 import { useBookStatus, retryBook } from '@/app/components/useBookStatus'
+import { ageGroup, readLocalDraft } from '@/lib/drafts'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -128,6 +129,17 @@ useBookStatus<StoryPage>(
         router.push('/login')
       } else {
         setUser(user)
+        // Carry the home-page sentence (S6) into this form.
+        const draft = readLocalDraft()
+        if (draft?.name) {
+          setFormData((f) => ({
+            ...f,
+            childName: f.childName || draft.name,
+            age: f.age || ageGroup(draft.age),
+            interests: f.interests.length ? f.interests : [draft.loves.charAt(0).toUpperCase() + draft.loves.slice(1)],
+            theme: f.theme || draft.place,
+          }))
+        }
       }
     }
     getUser()
@@ -606,7 +618,12 @@ const removePhoto = () => {
                   <label className="text-xs font-bold text-amber-800 uppercase tracking-wide">Interests ({formData.interests.length}/4)</label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {INTERESTS.map(({ label, emoji }) => (
+                  {[
+                    ...formData.interests
+                      .filter((i) => !INTERESTS.some((x) => x.label === i))
+                      .map((label) => ({ label, emoji: '✏️' })),
+                    ...INTERESTS,
+                  ].map(({ label, emoji }) => (
                     <button
                       key={label}
                       onClick={() => toggleInterest(label)}
@@ -682,7 +699,10 @@ const removePhoto = () => {
               <div>
                 <label className="text-xs font-bold text-amber-800 uppercase tracking-wide block mb-3">Story Theme *</label>
                 <div className="grid grid-cols-2 gap-3">
-                  {THEMES.map(({ label, emoji, desc }) => (
+                  {(formData.theme && !THEMES.some((t) => t.label === formData.theme)
+                    ? [{ label: formData.theme, emoji: '✏️', desc: 'From your sentence' }, ...THEMES]
+                    : THEMES
+                  ).map(({ label, emoji, desc }) => (
                     <button
                       key={label}
                       onClick={() => setFormData({ ...formData, theme: label })}

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('home page loads with a way to start', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle(/StoryGennie/i)
-  await expect(page.getByRole('link', { name: /create|story|start/i }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /paint the first pages/i })).toBeVisible()
 })
 
 test('create sends signed-out visitors to login', async ({ page }) => {
