@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Button, FlowFrame, PageCornerUnlock } from '@/app/components/v2'
+import { BilingualLines } from '@/app/components/heritage/BilingualLines'
+import type { HeritageLang, HeritageMode } from '@/lib/heritage'
 
 // S7: the painting screen (real progress from the server), then the 2-page
 // preview with the page-corner unlock. Works for the guest who made it, or
@@ -17,13 +19,14 @@ type State =
       state: 'ready'
       childName: string
       title: string
-      pages: { page: number; text: string }[]
+      pages: { page: number; text: string; script?: string; translit?: string }[]
       illustrations: (string | null)[]
       morePages: number
       priceLabel: string | null
       isOwner: boolean
       helper?: boolean
       familyWords?: string[]
+      heritage?: { lang: HeritageLang; mode: HeritageMode; elder: string } | null
     }
   | { state: 'expired' | 'unlocked' | 'missing'; childName?: string }
 
@@ -103,9 +106,23 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
               )}
             </div>
             <div className="px-6 pt-6 pb-48 flex flex-col gap-2">
-              <p className="m-0 font-serif text-[22px] leading-[1.45]">
-                <FamilyWords text={current.text} words={data.familyWords ?? []} />
-              </p>
+              {data.heritage && current.script ? (
+                <>
+                  <BilingualLines lang={data.heritage.lang} mode={data.heritage.mode} script={current.script} translit={current.translit ?? ''} text={current.text} size="md" />
+                  {data.isOwner && (
+                    <EditLines
+                      key={`${page}-${current.script}-${current.text}`}
+                      orderId={orderId}
+                      page={current}
+                      onSaved={(p) => setData({ ...data, pages: data.pages.map((x) => (x.page === p.page ? { ...x, ...p } : x)) })}
+                    />
+                  )}
+                </>
+              ) : (
+                <p className="m-0 font-serif text-[22px] leading-[1.45]">
+                  <FamilyWords text={current.text} words={data.familyWords ?? []} />
+                </p>
+              )}
               {data.helper && !!data.familyWords?.length && hasWord(current.text, data.familyWords) && (
                 <p className="m-0 font-hand text-lg text-vermilion-strong">your words, in the story ↑</p>
               )}
@@ -285,5 +302,47 @@ function FamilyWords({ text, words }: { text: string; words: string[] }) {
         )
       )}
     </>
+  )
+}
+
+type Lines = { page: number; text: string; script?: string; translit?: string }
+
+/** Heritage (S11): "change any word before you pay". */
+function EditLines({ orderId, page, onSaved }: { orderId: string; page: Lines; onSaved: (p: Lines) => void }) {
+  const [open, setOpen] = useState(false)
+  const [v, setV] = useState({ script: page.script ?? '', translit: page.translit ?? '', text: page.text })
+  const [note, setNote] = useState('')
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="self-start min-h-11 bg-transparent border-0 underline font-bold cursor-pointer text-ink p-0">
+        Edit this page&apos;s words
+      </button>
+    )
+  }
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setNote('Saving…')
+    const res = await fetch(`/api/orders/${orderId}/lines`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ page: page.page, ...v }),
+    })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) return setNote(json.error || 'Could not save. Please try again.')
+    onSaved(json.page)
+    setOpen(false)
+  }
+  const field = 'w-full p-2 border-2 border-ink rounded-[4px] bg-paper-light text-ink text-[16px]'
+  return (
+    <form onSubmit={save} className="flex flex-col gap-2 border-2 border-dashed border-rule rounded-[4px] p-3">
+      <label className="flex flex-col gap-1 text-sm font-bold">Family language line<textarea className={field} rows={2} value={v.script} onChange={(e) => setV({ ...v, script: e.target.value })} /></label>
+      <label className="flex flex-col gap-1 text-sm font-bold">How to say it<textarea className={field} rows={2} value={v.translit} onChange={(e) => setV({ ...v, translit: e.target.value })} /></label>
+      <label className="flex flex-col gap-1 text-sm font-bold">English line<textarea className={field} rows={2} value={v.text} onChange={(e) => setV({ ...v, text: e.target.value })} /></label>
+      <div className="flex gap-2">
+        <button type="submit" className="min-h-11 px-4 rounded-[4px] bg-ink text-paper border-0 font-bold cursor-pointer">Save words</button>
+        <button type="button" onClick={() => setOpen(false)} className="min-h-11 px-4 bg-transparent border-0 underline cursor-pointer text-ink">Cancel</button>
+      </div>
+      <p role="status" className="m-0 text-sm">{note}</p>
+    </form>
   )
 }

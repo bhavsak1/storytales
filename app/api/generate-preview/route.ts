@@ -9,6 +9,7 @@ import { getTopic, getTopicForPrompt } from '@/lib/server/topics'
 import { cleanPostAnswers, deliveryProblem, validEmail, zonedToUtc } from '@/lib/post'
 import { getAdminClient } from '@/lib/server/admin'
 import type { FlavourFields } from '@/lib/server/preview'
+import { cleanHeritageAnswers } from '@/lib/heritage'
 
 // Long enough for Claude plus two paintings.
 export const maxDuration = 300
@@ -54,6 +55,12 @@ export async function POST(request: Request) {
         .replace(/\{\{custom\}\}/g, post.custom)
       extra = { flavour: 'post', topic_slug: occasion.slug, theme: theme.slice(0, 400), details: { dedication: post.note } }
     }
+    // Heritage edition (S11): language, grandparent word and two homes.
+    const heritage = body.flavour === 'heritage' ? cleanHeritageAnswers(body.heritage) : null
+    if (body.flavour === 'heritage') {
+      if (!heritage) return NextResponse.json({ error: 'Please pick a family language.' }, { status: 400 })
+      extra = { flavour: 'heritage', topic_slug: null, theme: heritage.moment || 'a day together', interests: heritage.together, details: { heritage } }
+    }
     const orderId = await createDraftOrder(body, user.id, user.email, extra)
     if (!orderId) throw new Error('Could not create order')
     if (post && deliverAt) {
@@ -76,8 +83,9 @@ export async function POST(request: Request) {
       gender: String(body.gender ?? ''),
       interests: String(body.interests ?? '').slice(0, 300),
       theme: extra?.theme ?? String(body.theme ?? '').slice(0, 200),
-      flavour: helper ? 'helper' : 'story',
+      flavour: helper ? 'helper' : heritage ? 'heritage' : 'story',
       helper,
+      heritage,
     }
     const run = async () => paintPreview(orderId, input, photoPath ? await signedPhotoUrl(photoPath) : null)
 

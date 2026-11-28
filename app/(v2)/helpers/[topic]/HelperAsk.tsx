@@ -99,6 +99,7 @@ export function HelperAsk({ topic, priceLabel }: { topic: PublicTopic; priceLabe
       lang: stored?.lang ?? 'en',
       helper,
       post: null,
+      heritage: null,
     }
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))

@@ -4,6 +4,9 @@ import { config } from '@/lib/config'
 import { getEmail } from '@/lib/providers'
 import { renderStorybookPdf, type StoryPdfPage } from '@/lib/pdf/storybook'
 import { renderColoringPdf, type ColoringPdfPage } from '@/lib/pdf/coloring'
+import { renderHeritagePdf } from '@/lib/pdf/heritage'
+import type { HeritagePage } from '@/lib/heritage'
+import { getGlossary } from './glossary'
 import { getAdminClient } from './admin'
 import { uploadPdf } from './storage'
 import type { OrderRow } from './orders'
@@ -55,8 +58,19 @@ export async function ensureBookPdf(order: OrderRow, story: StoryRow): Promise<s
   if (story.pdf_path) return story.pdf_path
   const illustrations = await illustrationsFor(story)
   const dedication = order.details?.dedication || ''
-  const pdf =
-    order.book_type === 'coloringbook'
+  const heritage = order.flavour === 'heritage' ? order.details?.heritage : null
+  const pdf = heritage
+    ? await renderHeritagePdf({
+        title: story.title,
+        childName: order.child_name,
+        dedication,
+        lang: heritage.lang,
+        mode: heritage.mode,
+        pages: story.pages_json as HeritagePage[],
+        illustrations,
+        glossary: await getGlossary(heritage.lang),
+      })
+    : order.book_type === 'coloringbook'
       ? await renderColoringPdf({
           title: story.title,
           pages: story.pages_json as ColoringPdfPage[],

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 // S5: the v2 shell, components and back pages are accessible (WCAG 2 AA).
 
-const PAGES = ['/', '/components', '/questions', '/privacy', '/refunds', '/terms', '/contact', '/helpers', '/helpers/potty-training', '/post', '/post/new/diwali']
+const PAGES = ['/', '/components', '/questions', '/privacy', '/refunds', '/terms', '/contact', '/helpers', '/helpers/potty-training', '/post', '/post/new/diwali', '/heritage', '/heritage/start']
 
 for (const path of PAGES) {
   test(`${path} has no WCAG AA violations`, async ({ page }) => {

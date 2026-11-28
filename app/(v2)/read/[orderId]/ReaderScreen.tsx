@@ -6,18 +6,27 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Wordmark } from '@/app/components/v2'
 import { FamilyButton } from '@/app/components/v2/FamilyButton'
 import { wordsOf } from '@/lib/reader'
+import { BilingualLines, SCRIPT_CLASS, type ReadingLine } from '@/app/components/heritage/BilingualLines'
+import { LANGS, wordAt, wordsOnPage, type GlossaryWord, type HeritageLang, type HeritageMode } from '@/lib/heritage'
 
 // S8 reader: one page at a time (picture + words), page turns by button,
 // swipe-free arrows or keyboard, and "Read it to <name>" with the browser's
 // own voice (Web Speech API). Each word lights up as it is read.
 
-type Page = { page: number; text: string; image: string | null }
+type Page = { page: number; text: string; image: string | null; script?: string; translit?: string }
+type Heritage = {
+  lang: HeritageLang
+  mode: HeritageMode
+  elder: string
+  glossary: GlossaryWord[]
+  voices: Record<number, { url: string; durationMs: number }>
+}
 type Helper = { chartA4: string; chartLetter: string; grownUps: string[] }
 type Book =
   | { state: 'loading' }
   | { state: 'missing' }
   | { state: 'making'; childName: string }
-  | { state: 'ready'; childName: string; title: string; dedication: string; pages: Page[]; pdfHref: string | null; isOwner: boolean; helper?: Helper | null }
+  | { state: 'ready'; childName: string; title: string; dedication: string; pages: Page[]; pdfHref: string | null; isOwner: boolean; helper?: Helper | null; heritage?: Heritage | null }
 
 const noSubscribe = () => () => {}
 
@@ -31,6 +40,10 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
   const [speaking, setSpeaking] = useState(false)
   const [word, setWord] = useState(-1)
   const speakingRef = useRef(false)
+  // Heritage (S11): which line is read aloud, how fast, and the recorded voice.
+  const [readLine, setReadLine] = useState<ReadingLine>('script')
+  const [rate, setRate] = useState(1)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   // Read-aloud needs the browser's speech engine; the server never has one.
   const speech = useSyncExternalStore(noSubscribe, canSpeak, () => false)
 
@@ -45,6 +58,10 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
   const stop = useCallback(() => {
     speakingRef.current = false
     if (canSpeak()) window.speechSynthesis.cancel()
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current = null
+    }
     setSpeaking(false)
     setWord(-1)
   }, [])
@@ -72,18 +89,13 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
   const readRef = useRef<(n: number) => void>(() => {})
   const readPage = useCallback(
     (n: number) => {
-      if (!canSpeak() || book.state !== 'ready') return
+      if (book.state !== 'ready') return
       const page = book.pages[n]
-      const words = wordsOf(page.text)
-      const u = new SpeechSynthesisUtterance(page.text)
-      u.lang = 'en-IN'
-      u.rate = 0.9
-      u.onboundary = (e) => {
-        if (e.name && e.name !== 'word') return
-        const idx = words.findIndex((w, k) => e.charIndex >= w.start && (k === words.length - 1 || e.charIndex < words[k + 1].start))
-        setWord(idx)
-      }
-      u.onend = () => {
+      const her = book.heritage
+      const useScript = !!her && !!page.script && readLine === 'script' && her.mode !== 'en'
+      const line = useScript ? page.script! : page.text
+      const words = wordsOf(line)
+      const next = () => {
         setWord(-1)
         // Carry on to the next page, like reading aloud at bedtime.
         if (speakingRef.current && n < book.pages.length - 1) {
@@ -94,9 +106,34 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
           setSpeaking(false)
         }
       }
+      // A grandparent's recording for this page, if there is one.
+      const voice = useScript ? her?.voices[page.page] : undefined
+      if (voice) {
+        const audio = new Audio(voice.url)
+        audio.playbackRate = rate
+        audioRef.current = audio
+        audio.ontimeupdate = () => {
+          const ms = audio.currentTime * 1000
+          const total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration * 1000 : voice.durationMs
+          setWord(wordAt(words.map((w) => w.word), ms, total))
+        }
+        audio.onended = next
+        audio.play().catch(() => next())
+        return
+      }
+      if (!canSpeak()) return
+      const u = new SpeechSynthesisUtterance(line)
+      u.lang = useScript && her ? LANGS[her.lang].voice : 'en-IN'
+      u.rate = rate * 0.9
+      u.onboundary = (e) => {
+        if (e.name && e.name !== 'word') return
+        const idx = words.findIndex((w, k) => e.charIndex >= w.start && (k === words.length - 1 || e.charIndex < words[k + 1].start))
+        setWord(idx)
+      }
+      u.onend = next
       window.speechSynthesis.speak(u)
     },
-    [book]
+    [book, readLine, rate]
   )
   useEffect(() => {
     readRef.current = readPage
@@ -123,6 +160,8 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
 
   const page = book.pages[i]
   const words = wordsOf(page.text)
+  const her = book.heritage ?? null
+  const hasVoice = !!her && !!her.voices[page.page]
   const toggleRead = () => {
     if (speaking) return stop()
     speakingRef.current = true
@@ -143,6 +182,7 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
             <FamilyButton orderId={orderId} childName={book.childName} dark />
           </span>
         )}
+        {book.isOwner && book.heritage && <VoiceLinkButton orderId={orderId} elder={book.heritage.elder} />}
       </>
     }>
       <div className="max-w-[1100px] mx-auto px-4 py-6 flex flex-col gap-6">
@@ -163,15 +203,37 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
               )}
             </div>
             <div className="relative p-7 md:p-12 flex flex-col">
-              <p className="m-0 font-serif text-[22px] md:text-[28px] leading-[1.6]" lang="en">
-                {words.map((w, k) => (
-                  <span key={k}>
-                    <span className={k === word ? 'bg-vermilion-wash rounded-[3px]' : ''} data-reading={k === word ? 'true' : undefined}>
-                      {w.word}
-                    </span>{' '}
-                  </span>
-                ))}
-              </p>
+              {her && page.script ? (
+                <div className="flex flex-col gap-4">
+                  <BilingualLines
+                    lang={her.lang}
+                    mode={her.mode}
+                    script={page.script}
+                    translit={page.translit ?? ''}
+                    text={page.text}
+                    reading={word >= 0 ? { line: her.mode === 'en' ? 'text' : readLine, word } : null}
+                  />
+                  {her.mode !== 'en' && wordsOnPage(page.script, her.glossary).length > 0 && (
+                    <p className="m-0 text-sm text-muted border-t border-dashed border-rule pt-2">
+                      {wordsOnPage(page.script, her.glossary).map((g) => (
+                        <span key={g.word} className="mr-3 inline-block">
+                          <span lang={her.lang} className={SCRIPT_CLASS[her.lang]}>{g.word}</span> · {g.translit} · {g.english}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="m-0 font-serif text-[22px] md:text-[28px] leading-[1.6]" lang="en">
+                  {words.map((w, k) => (
+                    <span key={k}>
+                      <span className={k === word ? 'bg-vermilion-wash rounded-[3px]' : ''} data-reading={k === word ? 'true' : undefined}>
+                        {w.word}
+                      </span>{' '}
+                    </span>
+                  ))}
+                </p>
+              )}
               <span className="mt-auto self-end font-hand text-muted-warm">{i + 1}</span>
             </div>
           </article>
@@ -185,9 +247,44 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
           <button type="button" onClick={() => go(i - 1)} disabled={i === 0} className="sm:hidden min-h-12 px-4 rounded-full border-2 border-paper/40 bg-transparent text-paper font-bold disabled:opacity-30">
             ‹ <span className="sr-only">Previous page</span>
           </button>
-          {speech && (
+          {(speech || hasVoice) && (
             <button type="button" onClick={toggleRead} aria-pressed={speaking} className="min-h-14 px-7 rounded-full bg-turmeric text-ink border-0 font-bold text-[17px] cursor-pointer">
-              {speaking ? '■ Stop reading' : `▶ Read it to ${book.childName}`}
+              {speaking
+                ? '■ Stop reading'
+                : her && hasVoice && readLine === 'script'
+                  ? `▶ Read in ${her.elder}'s voice`
+                  : `▶ Read it to ${book.childName}`}
+            </button>
+          )}
+          {her && her.mode === 'both' && (
+            <div role="group" aria-label="Read aloud in" className="flex gap-1">
+              {(['script', 'text'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={readLine === l}
+                  onClick={() => {
+                    stop()
+                    setReadLine(l)
+                  }}
+                  className={`min-h-11 px-3 rounded-full border-2 border-paper/40 font-bold cursor-pointer ${readLine === l ? 'bg-paper text-ink' : 'bg-transparent text-paper'}`}
+                >
+                  {l === 'script' ? LANGS[her.lang].name : 'English'}
+                </button>
+              ))}
+            </div>
+          )}
+          {her && (
+            <button
+              type="button"
+              aria-pressed={rate === 0.75}
+              onClick={() => {
+                stop()
+                setRate(rate === 0.75 ? 1 : 0.75)
+              }}
+              className={`min-h-11 px-3 rounded-full border-2 border-paper/40 font-bold cursor-pointer ${rate === 0.75 ? 'bg-paper text-ink' : 'bg-transparent text-paper'}`}
+            >
+              0.75×
             </button>
           )}
           <button type="button" onClick={() => go(i + 1)} disabled={i === pages.length - 1} className="sm:hidden min-h-12 px-4 rounded-full border-2 border-paper/40 bg-transparent text-paper font-bold disabled:opacity-30">
@@ -230,5 +327,37 @@ function Frame({ children, title, actions }: { children: React.ReactNode; title?
       </header>
       <main id="main">{children}</main>
     </div>
+  )
+}
+
+/** Heritage (S11): a link for the grandparent to record each page. */
+function VoiceLinkButton({ orderId, elder }: { orderId: string; elder: string }) {
+  const [link, setLink] = useState('')
+  const [note, setNote] = useState('')
+  const make = async () => {
+    const res = await fetch(`/api/orders/${orderId}/voice-link`, { method: 'POST' })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok || !json.url) return setNote('Could not make the link. Please try again.')
+    setLink(json.url)
+    const text = `Please read this storybook in your voice, one page at a time: ${json.url}`
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Record the story', text, url: json.url })
+        return
+      } catch {}
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+  }
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <button type="button" onClick={make} className="min-h-11 px-4 rounded-full border-2 border-paper/40 bg-transparent text-paper font-bold cursor-pointer">
+        Ask {elder} to record
+      </button>
+      {(link || note) && (
+        <span role="status" className="text-xs break-all max-w-[280px]">
+          {note || <>Recording link (14 days): <a href={link} className="text-paper">{link}</a></>}
+        </span>
+      )}
+    </span>
   )
 }

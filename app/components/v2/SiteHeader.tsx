@@ -6,7 +6,7 @@ import { LanguageToggle } from './LanguageToggle'
 const NAV: { label: string; href: string | null }[] = [
   { label: 'Post', href: '/post' },
   { label: 'Helpers', href: '/helpers' },
-  { label: 'Heritage', href: null },
+  { label: 'Heritage', href: '/heritage' },
   { label: 'My books', href: '/books' },
 ]
 

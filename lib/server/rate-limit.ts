@@ -9,6 +9,7 @@ export const LIMITS = {
   photoCheck: 10,   // photo checks per day
   emailLink: 5,     // "Email me the link" per day
   consent: 20,      // photo consents per day
+  voice: 200,       // voice recordings uploaded per book per day (S11)
   draft: 300,       // home-page draft saves per IP per day (debounced while typing)
 } as const
 

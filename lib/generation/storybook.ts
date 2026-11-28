@@ -74,6 +74,7 @@ export async function writeStorybook(order: OrderRow): Promise<string> {
     interests: order.interests,
     theme: order.theme,
     helper: d.helper ?? null,
+    heritage: d.heritage ?? null,
   }
   const pageCount = bookPageCount(request, resolvePageCount(d.storyLength || '', order.child_age))
   const meter = new CostMeter('book')

@@ -27,8 +27,8 @@ export async function savePreviewOrder(
 
 /** What a flavour adds to the draft order (Helper answers, Post occasion…). */
 export interface FlavourFields {
-  flavour: 'helper' | 'post'
-  topic_slug: string
+  flavour: 'helper' | 'post' | 'heritage'
+  topic_slug: string | null
   theme?: string
   interests?: string
   details?: Record<string, unknown>
@@ -47,7 +47,7 @@ export async function createDraftOrder(
         flavour: extra.flavour,
         topic_slug: extra.topic_slug,
         theme: extra.theme ?? input.theme,
-        interests: extra.interests || input.interests || extra.topic_slug,
+        interests: extra.interests || input.interests || extra.topic_slug || '',
         details: { ...input.details, ...extra.details },
       }
     : {}

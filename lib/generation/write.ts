@@ -6,6 +6,9 @@ import { buildPrompt, type StoryPage } from '@/lib/story-prompts'
 import { buildHelperPrompt } from '@/lib/helper-prompts'
 import { HELPER_PAGES, missingFamilyWords, type HelperAnswers } from '@/lib/helpers'
 import { getTopicForPrompt } from '@/lib/server/topics'
+import { buildHeritagePrompt } from '@/lib/heritage-prompts'
+import type { HeritageAnswers } from '@/lib/heritage'
+import { getGlossary } from '@/lib/server/glossary'
 import type { CostMeter } from '@/lib/server/costs'
 import { parseStoryJson } from './parse'
 
@@ -17,6 +20,7 @@ export interface StoryRequest {
   interests: string
   theme: string
   helper?: HelperAnswers | null
+  heritage?: HeritageAnswers | null
 }
 
 export function isHelper(r: Pick<StoryRequest, 'flavour' | 'helper'>): r is { flavour: 'helper'; helper: HelperAnswers } {
@@ -39,7 +43,16 @@ export async function writeStory(
 ): Promise<{ title: string; pages: StoryPage[] }> {
   const ask = async (missing?: string[]) => {
     let prompt: { systemPrompt: string; userPrompt: string }
-    if (isHelper(r)) {
+    if (r.flavour === 'heritage' && r.heritage) {
+      prompt = buildHeritagePrompt({
+        childName: r.childName,
+        age: r.age || '4-5 years',
+        gender: r.gender || 'Keep it neutral',
+        answers: r.heritage,
+        glossary: await getGlossary(r.heritage.lang),
+        pageCount,
+      })
+    } else if (isHelper(r)) {
       const topic = await getTopicForPrompt(r.helper.topic)
       if (!topic) throw new Error('Unknown helper topic')
       prompt = buildHelperPrompt({
@@ -64,7 +77,7 @@ export async function writeStory(
     }
     const message = await getAnthropic().messages.create({
       model: config.models.story,
-      max_tokens: opts.maxTokens,
+      max_tokens: r.flavour === 'heritage' ? Math.max(opts.maxTokens, 8192) : opts.maxTokens,
       system: prompt.systemPrompt,
       messages: [{ role: 'user', content: prompt.userPrompt + (opts.extra ?? '') }],
     })

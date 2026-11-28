@@ -4,8 +4,10 @@
 // the id and the expiry, so a link for one thing never opens another.
 import crypto from 'crypto'
 
-export type LinkPurpose = 'preview' | 'read'
+export type LinkPurpose = 'preview' | 'read' | 'voice'
 export const FAMILY_LINK_DAYS = 90
+/** A grandparent's recording link (S11). */
+export const VOICE_LINK_DAYS = 14
 
 function secret(): string {
   const s = process.env.PREVIEW_LINK_SECRET

@@ -49,8 +49,8 @@ export function StartFlow() {
       <div className="max-w-[560px] mx-auto px-4 py-16 flex flex-col gap-5">
         <h1 className="m-0 font-serif text-[32px]">Let&apos;s start with their name</h1>
         <p className="m-0">Fill in the sentence on the home page first. It takes a few seconds.</p>
-        <Link href={draft?.helper ? `/helpers/${draft.helper.topic}` : draft?.post ? `/post/new/${draft.post.occasion}` : '/'} className="font-bold">
-          {draft?.helper || draft?.post ? 'Go back to the questions' : 'Go to the home page'}
+        <Link href={draft?.helper ? `/helpers/${draft.helper.topic}` : draft?.post ? `/post/new/${draft.post.occasion}` : draft?.heritage ? '/heritage/start' : '/'} className="font-bold">
+          {draft?.helper || draft?.post || draft?.heritage ? 'Go back to the questions' : 'Go to the home page'}
         </Link>
       </div>
     )
@@ -66,10 +66,11 @@ export function StartFlow() {
       body: JSON.stringify({
         childName: name,
         age: ageGroup(draft.age),
-        interests: draft.helper ? '' : draft.loves,
+        interests: draft.helper || draft.heritage ? '' : draft.loves,
         theme: draft.helper ? '' : draft.place,
         ...(draft.helper ? { flavour: 'helper', helper: draft.helper } : {}),
         ...(draft.post ? { flavour: 'post', post: draft.post } : {}),
+        ...(draft.heritage ? { flavour: 'heritage', heritage: draft.heritage } : {}),
         gender: '',
         storyLength: 'recommended',
         photoPath,

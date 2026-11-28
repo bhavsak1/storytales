@@ -1,5 +1,6 @@
 // Server-side order access. Every lookup is scoped to the signed-in owner.
 import type { HelperAnswers } from '@/lib/helpers'
+import type { HeritageAnswers } from '@/lib/heritage'
 import { getAdminClient } from './admin'
 
 export type BookType = 'storybook' | 'coloringbook'
@@ -14,6 +15,8 @@ export interface OrderDetails {
   pageCount?: number
   /** Helper books (S9): the family's words, comfort, worry and routine. */
   helper?: HelperAnswers | null
+  /** Heritage edition (S11): language, grandparent word, two homes, page mode. */
+  heritage?: HeritageAnswers | null
 }
 
 export interface OrderRow {

@@ -38,9 +38,22 @@ function familyTags(text: string): { word?: string; comfort?: string } {
   }
 }
 
-function fillLine(line: string, n: number, name: string, fam: { word?: string; comfort?: string } = {}): Record<string, unknown> {
+/** Heritage prompts (S11) ask for a family-language line; with conjuncts on purpose. */
+const HERITAGE_LINES: Record<string, (name: string, n: number) => { script: string; translit: string }> = {
+  Hindi: (name, n) => ({ script: `${name} ने नानी के साथ स्वादिष्ट लड्डू बनाए। (${n})`, translit: `${name} ne Nani ke saath swadisht laddoo banaye. (${n})` }),
+  Gujarati: (name, n) => ({ script: `${name} અને બાએ સ્વાદિષ્ટ લાડુ બનાવ્યા. (${n})`, translit: `${name} ane Baae swadisht ladu banavya. (${n})` }),
+  Tamil: (name, n) => ({ script: `${name} பாட்டியுடன் இனிப்பான லட்டு செய்தாள். (${n})`, translit: `${name} paattiyudan inippaana laddu seydhaal. (${n})` }),
+}
+
+function heritageLang(text: string): string | null {
+  return text.match(/bilingual (Hindi|Gujarati|Tamil) \+ English story/)?.[1] ?? null
+}
+
+function fillLine(line: string, n: number, name: string, fam: { word?: string; comfort?: string; lang?: string | null } = {}): Record<string, unknown> {
   const page: Record<string, unknown> = { page: n }
   const textOnly = line.includes('text only page')
+  const lang = fam.lang
+  if (lang && HERITAGE_LINES[lang]) Object.assign(page, HERITAGE_LINES[lang](name, n))
   page.text = fam.word
     ? `${name} said "${fam.word}" on page ${n}${fam.comfort ? ` and held ${fam.comfort} close` : ''}. Step by step, it went well.`
     : `${name} smiled on page ${n} and found a little surprise.`
@@ -68,7 +81,7 @@ function fillLine(line: string, n: number, name: string, fam: { word?: string; c
 export function mockClaudeText(params: CreateParams): string {
   const text = promptText(params)
   const name = childName(text)
-  const fam = familyTags(text)
+  const fam = { ...familyTags(text), lang: heritageLang(text) }
 
   if (hasImage(params)) {
     if (text.includes('is_valid')) {

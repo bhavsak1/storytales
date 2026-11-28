@@ -4,6 +4,7 @@
 import { getFal } from '@/lib/providers'
 import { extractSceneDescription } from '@/lib/story-prompts'
 import type { HelperAnswers } from '@/lib/helpers'
+import type { HeritageAnswers } from '@/lib/heritage'
 import { getAdminClient } from '@/lib/server/admin'
 import { CostMeter } from '@/lib/server/costs'
 import { transition, type OrderPreview } from '@/lib/server/orders'
@@ -30,6 +31,7 @@ export interface PreviewInput {
   theme: string
   flavour?: string
   helper?: HelperAnswers | null
+  heritage?: HeritageAnswers | null
 }
 
 async function setProgress(orderId: string, progress: PreviewProgress) {

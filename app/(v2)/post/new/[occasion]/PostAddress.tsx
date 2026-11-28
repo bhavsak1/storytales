@@ -90,6 +90,7 @@ export function PostAddress({ occasion }: { occasion: { slug: string; title: str
       place: stored?.place ?? 'the floating islands',
       lang: stored?.lang ?? 'en',
       helper: null,
+      heritage: null,
       post: {
         occasion: occasion.slug,
         from: v.from.trim(),

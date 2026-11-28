@@ -5,6 +5,7 @@
 
 import { cleanHelperAnswers, type HelperAnswers } from './helpers'
 import { cleanPostAnswers, type PostAnswers } from './post'
+import { cleanHeritageAnswers, type HeritageAnswers } from './heritage'
 
 export const LOVES = ['elephants', 'dinosaurs', 'cricket', 'rockets', 'mangoes', 'trains', 'dancing', 'dragons'] as const
 
@@ -31,6 +32,8 @@ export interface Draft {
   helper?: HelperAnswers | null
   /** StoryGennie Post (S10): occasion, sender, where and when. */
   post?: PostAnswers | null
+  /** Heritage edition (S11): family language, grandparent, two homes. */
+  heritage?: HeritageAnswers | null
 }
 
 export const DRAFT_KEY = 'sg-draft'
@@ -58,6 +61,7 @@ export function cleanDraft(input: unknown): Draft {
     lang: o.lang === 'hi' ? 'hi' : 'en',
     helper: o.helper ? cleanHelperAnswers(o.helper) : null,
     post: o.post ? cleanPostAnswers(o.post) : null,
+    heritage: o.heritage ? cleanHeritageAnswers(o.heritage) : null,
   }
 }
 

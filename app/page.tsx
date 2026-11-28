@@ -74,7 +74,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Helpers (S9) link to their pages; Heritage (S11) is shown as coming soon. */}
+      {/* Helpers (S9) and Heritage (S11). */}
       <section aria-label="More kinds of book" className="max-w-[1240px] mx-auto px-4 sm:px-7 py-12 grid gap-6 md:grid-cols-2">
         <Link href="/helpers" className="no-underline text-ink bg-paper-light rounded-[3px] p-6 flex gap-5 items-center shadow-[8px_8px_0_var(--color-green-strong)]">
           <span aria-hidden="true" className="flex-none w-16 h-16 rounded-full bg-green-strong text-paper flex items-center justify-center">
@@ -88,16 +88,16 @@ export default async function HomePage() {
             <p className="m-0 text-sm text-muted">Gentle stories for big moments, with a reward chart.</p>
           </div>
         </Link>
-        <article className="bg-paper-light rounded-[3px] p-6 flex gap-5 items-center shadow-[8px_8px_0_var(--color-plum)]">
+        <Link href="/heritage" className="no-underline text-ink bg-paper-light rounded-[3px] p-6 flex gap-5 items-center shadow-[8px_8px_0_var(--color-plum)]">
           <span aria-hidden="true" className="flex-none w-16 h-16 rounded-full bg-plum text-paper flex items-center justify-center font-serif text-xl">
             <span lang="hi" className="font-devanagari">अ</span>&nbsp;A
           </span>
           <div className="flex flex-col gap-1.5">
-            <p className="m-0 font-hand text-lg text-plum">StoryGennie Heritage · soon</p>
+            <p className="m-0 font-hand text-lg text-plum">StoryGennie Heritage</p>
             <h2 className="m-0 font-serif text-[24px] leading-tight">Living far from Nani? Their story in both languages.</h2>
             <p className="m-0 text-sm text-muted">Hindi · Gujarati · Tamil + English</p>
           </div>
-        </article>
+        </Link>
       </section>
 
       <section aria-labelledby="shelf-heading" className="bg-paper-dark border-t-8 border-wood">

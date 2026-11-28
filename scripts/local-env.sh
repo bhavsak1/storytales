@@ -24,4 +24,8 @@ ADMIN_EMAILS=parent@test.local
 PREVIEW_LINK_SECRET=local-preview-link-secret
 EOF
 
+# Heritage PDFs (S11) are printed by headless Chromium. Use a preinstalled
+# one if PW_CHROMIUM_PATH is set; otherwise Puppeteer's own Chrome.
+if [ -n "${PW_CHROMIUM_PATH:-}" ]; then echo "CHROMIUM_PATH=${PW_CHROMIUM_PATH}" >> .env.local; fi
+
 echo "Wrote .env.local (Supabase at ${API_URL}, AI_MODE=mock)"

@@ -3,6 +3,9 @@ import { getAdminClient } from '@/lib/server/admin'
 import { getRequestUser } from '@/lib/server/auth'
 import { getStoryForOrder, helperExtrasFor } from '@/lib/server/books'
 import { withChild } from '@/lib/helpers'
+import { getGlossary } from '@/lib/server/glossary'
+import { voicesFor } from '@/lib/server/voices'
+import type { HeritagePage } from '@/lib/heritage'
 import { verifyLink } from '@/lib/server/preview-link'
 
 export const dynamic = 'force-dynamic'
@@ -37,10 +40,15 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     childName: order.child_name,
     title: story.title,
     dedication: (order.details as { dedication?: string })?.dedication || '',
-    pages: pages.map((p) => ({ page: p.page, text: p.text, image: byPage.get(p.page) ?? null })),
+    pages: pages.map((p) => {
+      const h = p as unknown as Partial<HeritagePage>
+      return { page: p.page, text: p.text, image: byPage.get(p.page) ?? null, ...(h.script ? { script: h.script, translit: h.translit ?? '' } : {}) }
+    }),
     // Only the owner downloads the PDF (it is behind sign-in).
     pdfHref: isOwner && story.pdf_path ? `/api/books/${story.id}/pdf` : null,
     isOwner,
+    // Heritage (S11): language, page mode, glossary and recorded voices.
+    heritage: await heritageFor(order),
     // Helper books (S9): printable chart and the "For grown-ups" tips.
     helper: extras
       ? {
@@ -54,4 +62,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
 
 function notFound() {
   return NextResponse.json({ error: 'Not found' }, { status: 404 })
+}
+
+async function heritageFor(order: { id: string; flavour?: string; details: unknown }) {
+  const h = (order.details as { heritage?: { lang: 'hi' | 'gu' | 'ta'; mode: string; elder: string } })?.heritage
+  if (order.flavour !== 'heritage' || !h) return null
+  return { lang: h.lang, mode: h.mode, elder: h.elder, glossary: await getGlossary(h.lang), voices: await voicesFor(order.id) }
 }

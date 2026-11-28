@@ -50,7 +50,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     state: 'ready',
     childName,
     title: preview.title,
-    pages: preview.pages.map((p) => ({ page: p.page, text: p.text })),
+    pages: preview.pages.map((p) => {
+      const h = p as { script?: string; translit?: string }
+      return { page: p.page, text: p.text, ...(h.script ? { script: h.script, translit: h.translit ?? '' } : {}) }
+    }),
     illustrations: preview.illustrations,
     morePages: Math.max(0, totalPages - preview.pages.length),
     priceLabel: digital ? formatPrice(digital.amount_minor, digital.currency) : null,
@@ -61,6 +64,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     familyWords: order.flavour === 'helper' && order.details?.helper ? familyWords(order.details.helper) : [],
     // StoryGennie Post: when and where it goes. The recipient only for the owner.
     post: order.flavour === 'post' ? await publicPost(order.id, isOwner) : null,
+    // Heritage (S11): which language and how each page shows.
+    heritage: order.flavour === 'heritage' && order.details?.heritage
+      ? { lang: order.details.heritage.lang, mode: order.details.heritage.mode, elder: order.details.heritage.elder }
+      : null,
   })
 }
 
