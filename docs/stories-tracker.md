@@ -15,7 +15,7 @@
 
 ## Definition of done (every story)
 
-1. Acceptance criteria pass.
+1. Acceptance criteria pass. UI matches `docs/screens/` where a screen exists.
 2. Unit and end-to-end tests green in CI (local Supabase, `AI_MODE=mock`).
 3. Schema changes only as SQL migrations in `supabase/migrations`. No dashboard-only changes.
 4. Supabase security advisors show no new ERROR findings after the migration.
@@ -227,3 +227,4 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 |---|---|
 | 28 Nov 2026 | Tracker created from the Stories doc. 13 stories S1–S13, backlog BL-1 to BL-7 |
 | 28 Nov 2026 | S1 Done (owner merged PR #1) |
+| 28 Nov 2026 | Approved v2 screens exported to `docs/screens/` (22 screens) |

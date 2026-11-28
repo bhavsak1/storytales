@@ -1,7 +1,10 @@
 # StoryGennie: Design (v2 "Story sentence")
 
-Approved by the owner on 28 Nov 2026. The mockups are the source of truth for layout and copy:
-**StoryGennie Relaunch Mockups** canvas — https://claude.ai/artifact/Lz3BNTyecyh7uK2yaFoxSc (page "v2 Story sentence"). The page "v1 Classic" is kept only for comparison; don't build it.
+Approved by the owner on 28 Nov 2026. The mockups are the source of truth for layout and copy.
+
+**In this repo:** `docs/screens/` — one HTML file per screen, plus `docs/screens/index.html` listing them all. Open them in a browser; links between screens work. Match these when building a screen.
+
+**Editable original (owner only, needs claude.ai login):** "StoryGennie Relaunch Mockups" canvas — https://claude.ai/artifact/Lz3BNTyecyh7uK2yaFoxSc (page "v2 Story sentence"). When the owner changes the canvas, the screens in `docs/screens/` must be re-exported in the same PR. The canvas page "v1 Classic" is for comparison only; don't build it.
 
 ## Principles
 
@@ -30,7 +33,7 @@ Fonts: **Young Serif** (headings, book text), **Atkinson Hyperlegible** (UI and 
 
 Buttons: 4px radius, offset shadow `5px 5px 0` in vermilion (on ink) or ink (on vermilion). Touch targets ≥ 44px.
 
-## Screens (artboard names on the canvas)
+## Screens (file names in `docs/screens/`, `.html`)
 
 **Main flow:** V2Home (desktop, sentence form, live cover, Post band, Helpers/Heritage cards, spine shelf) · V2Phone · V2Photo (photo + parent consent) · V2Painting (preview being painted) · V2Preview (peel the corner to unlock) · V2Checkout ("This book belongs to") · V2Making (stitching, safe to close, gift note).
 

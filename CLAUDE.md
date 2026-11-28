@@ -14,7 +14,8 @@ StoryGennie (storygennie.com): personalised AI storybooks where the child is the
 |---|---|
 | `docs/stories-tracker.md` | The backlog. Find your story, its scope and acceptance criteria |
 | `docs/relaunch-review.md` | Why each fix exists (P0 security, payment, trust findings) |
-| `docs/design.md` | v2 design: principles, tokens, fonts, screen list, mockup link |
+| `docs/design.md` | v2 design: principles, tokens, fonts, screen list |
+| `docs/screens/` | The approved v2 screens as HTML. Open `docs/screens/index.html`. Match them where a screen exists |
 | `docs/flavours.md` | Post, Helper books, Heritage edition, regions |
 | `docs/open-items-tracker.md` | Undecided items (OI-nn) with current leans |
 | `README.md` | Local setup, mock mode, tests, migrations |
@@ -40,7 +41,7 @@ If the owner says something in a session that conflicts with a file, follow the 
 
 ### Definition of done
 
-See `docs/stories-tracker.md`. In short: acceptance criteria pass; CI green (lint, typecheck, unit, e2e); schema only via migrations; security advisors clean; Vercel preview works; demo note; owner merges.
+See `docs/stories-tracker.md`. In short: acceptance criteria pass; UI matches `docs/screens/` where a screen exists; CI green (lint, typecheck, unit, e2e); schema only via migrations; security advisors clean; Vercel preview works; demo note; owner merges.
 
 ## 5. Data and security rules
 
