@@ -40,7 +40,7 @@
 
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
-| S5 | v2 design system and site shell | S1 | L | OI-02 | Todo |
+| S5 | v2 design system and site shell | S1 | L | OI-02 | In review |
 | S6 | Home: the sentence is the order form | S5 | L | | Todo |
 | S7 | Guest preview flow | S2, S6 | L | | Todo |
 | S8 | Checkout, reader and My books | S3, S7 | XL | OI-04 | Todo |
@@ -230,3 +230,4 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 | 28 Nov 2026 | Approved v2 screens exported to `docs/screens/` (22 screens) |
 | 28 Nov 2026 | S3 scope: `/api/generate` removed (replaced by `/api/orders/<id>/retry`); in tests and local dev the job runs in-process (`INNGEST_INLINE=1`) because the Inngest dev server isn't in CI yet |
 | 28 Nov 2026 | S2 scope: the browser-sent "book ready" email moved server-side now (it was an open email relay), `/api/send-email` removed; colouring-book verify/generate/PDF routes merged into the storybook ones. S3 still moves generation to the webhook + Inngest |
+| 28 Nov 2026 | S5 In review. Fonts self-hosted via fontsource; v1 pages keep Google Fonts until S6–S8 replace them. Added AA-safe "strong" vermilion and green for small text. Policy pages are drafts pending OI-02 |
