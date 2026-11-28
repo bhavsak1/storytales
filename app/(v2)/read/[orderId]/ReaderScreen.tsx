@@ -12,11 +12,12 @@ import { wordsOf } from '@/lib/reader'
 // own voice (Web Speech API). Each word lights up as it is read.
 
 type Page = { page: number; text: string; image: string | null }
+type Helper = { chartA4: string; chartLetter: string; grownUps: string[] }
 type Book =
   | { state: 'loading' }
   | { state: 'missing' }
   | { state: 'making'; childName: string }
-  | { state: 'ready'; childName: string; title: string; dedication: string; pages: Page[]; pdfHref: string | null; isOwner: boolean }
+  | { state: 'ready'; childName: string; title: string; dedication: string; pages: Page[]; pdfHref: string | null; isOwner: boolean; helper?: Helper | null }
 
 const noSubscribe = () => () => {}
 
@@ -197,6 +198,23 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
             {speech ? ' · words light up as they’re read' : ''}
           </span>
         </div>
+
+        {book.helper && (
+          <section aria-labelledby="grown-ups" className="max-w-[760px] w-full mx-auto bg-paper text-ink rounded-[6px] p-6 flex flex-col gap-3">
+            <h2 id="grown-ups" className="m-0 font-serif text-[26px]">For grown-ups</h2>
+            <ul className="m-0 pl-5 flex flex-col gap-1.5">
+              {book.helper.grownUps.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+            <p className="m-0 text-sm italic text-muted">General guidance, not medical advice.</p>
+            <div className="flex flex-wrap gap-3 items-center">
+              <strong>Print the reward chart:</strong>
+              <a href={book.helper.chartA4} className="min-h-11 px-4 inline-flex items-center rounded-full border-2 border-ink text-ink no-underline font-bold">A4</a>
+              <a href={book.helper.chartLetter} className="min-h-11 px-4 inline-flex items-center rounded-full border-2 border-ink text-ink no-underline font-bold">US Letter</a>
+            </div>
+          </section>
+        )}
       </div>
     </Frame>
   )

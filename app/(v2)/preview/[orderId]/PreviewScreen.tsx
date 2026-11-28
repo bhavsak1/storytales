@@ -22,6 +22,8 @@ type State =
       morePages: number
       priceLabel: string | null
       isOwner: boolean
+      helper?: boolean
+      familyWords?: string[]
     }
   | { state: 'expired' | 'unlocked' | 'missing'; childName?: string }
 
@@ -100,12 +102,19 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
                 <span aria-hidden="true" className="absolute right-8 top-8 w-[90px] h-[90px] rounded-full bg-turmeric" />
               )}
             </div>
-            <p className="m-0 px-6 pt-6 pb-48 font-serif text-[22px] leading-[1.45]">{current.text}</p>
+            <div className="px-6 pt-6 pb-48 flex flex-col gap-2">
+              <p className="m-0 font-serif text-[22px] leading-[1.45]">
+                <FamilyWords text={current.text} words={data.familyWords ?? []} />
+              </p>
+              {data.helper && !!data.familyWords?.length && hasWord(current.text, data.familyWords) && (
+                <p className="m-0 font-hand text-lg text-vermilion-strong">your words, in the story ↑</p>
+              )}
+            </div>
             {last ? (
               <>
                 <span className="absolute left-6 bottom-8 font-hand text-lg text-muted-warm -rotate-2">same story continues ↗</span>
                 {data.priceLabel && data.morePages > 0 && (
-                  <PageCornerUnlock href={`/checkout/${orderId}`} morePages={data.morePages} price={data.priceLabel} />
+                  <PageCornerUnlock href={`/checkout/${orderId}`} morePages={data.morePages} price={data.priceLabel} extra={data.helper ? ' + chart' : ''} />
                 )}
               </>
             ) : (
@@ -250,5 +259,31 @@ function EmailLink({ orderId }: { orderId: string }) {
         {status}
       </p>
     </div>
+  )
+}
+
+function hasWord(text: string, words: string[]): boolean {
+  const t = text.toLowerCase()
+  return words.some((w) => t.includes(w.toLowerCase()))
+}
+
+/** Underlines the family's own words (Helper books) so parents see them used. */
+function FamilyWords({ text, words }: { text: string; words: string[] }) {
+  const list = words.filter(Boolean)
+  if (!list.length) return <>{text}</>
+  const escaped = list.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const parts = text.split(new RegExp(`(${escaped.join('|')})`, 'gi'))
+  return (
+    <>
+      {parts.map((part, i) =>
+        list.some((w) => w.toLowerCase() === part.toLowerCase()) ? (
+          <mark key={i} data-family-word="true" className="bg-transparent text-vermilion-strong underline decoration-wavy decoration-2 underline-offset-4">
+            {part}
+          </mark>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
   )
 }

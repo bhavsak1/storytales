@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Shell, Stamp } from '@/app/components/v2'
 import { HomeSentence } from '@/app/components/home/HomeSentence'
 import { HomeShelf } from '@/app/components/home/HomeShelf'
@@ -68,20 +69,20 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Helpers and Heritage (S9, S11): shown as coming soon until their pages exist. */}
+      {/* Helpers (S9) link to their pages; Heritage (S11) is shown as coming soon. */}
       <section aria-label="More kinds of book" className="max-w-[1240px] mx-auto px-4 sm:px-7 py-12 grid gap-6 md:grid-cols-2">
-        <article className="bg-paper-light rounded-[3px] p-6 flex gap-5 items-center shadow-[8px_8px_0_var(--color-green-strong)]">
+        <Link href="/helpers" className="no-underline text-ink bg-paper-light rounded-[3px] p-6 flex gap-5 items-center shadow-[8px_8px_0_var(--color-green-strong)]">
           <span aria-hidden="true" className="flex-none w-16 h-16 rounded-full bg-green-strong text-paper flex items-center justify-center">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
             </svg>
           </span>
           <div className="flex flex-col gap-1.5">
-            <p className="m-0 font-hand text-lg text-green-strong">StoryGennie Helpers · soon</p>
+            <p className="m-0 font-hand text-lg text-green-strong">StoryGennie Helpers</p>
             <h2 className="m-0 font-serif text-[24px] leading-tight">Potty, the dark, a new baby? A story where they figure it out.</h2>
             <p className="m-0 text-sm text-muted">Gentle stories for big moments, with a reward chart.</p>
           </div>
-        </article>
+        </Link>
         <article className="bg-paper-light rounded-[3px] p-6 flex gap-5 items-center shadow-[8px_8px_0_var(--color-plum)]">
           <span aria-hidden="true" className="flex-none w-16 h-16 rounded-full bg-plum text-paper flex items-center justify-center font-serif text-xl">
             <span lang="hi" className="font-devanagari">अ</span>&nbsp;A

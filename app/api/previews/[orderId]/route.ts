@@ -5,6 +5,7 @@ import { getPrices } from '@/lib/server/prices'
 import { verifyPreviewLink } from '@/lib/server/preview-link'
 import { formatPrice } from '@/lib/pricing'
 import { resolvePageCount } from '@/lib/story-prompts'
+import { HELPER_PAGES, familyWords } from '@/lib/helpers'
 import { PREVIEW_PAGES, previewExpiresAt, type PreviewProgress } from '@/lib/generation/preview'
 import type { OrderPreview } from '@/lib/server/orders'
 
@@ -19,7 +20,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   if (!UUID.test(orderId)) return notFound()
   const { data: order } = await getAdminClient()
     .from('orders')
-    .select('id, user_id, child_name, child_age, status, previewed_at, preview, preview_progress, book_type')
+    .select('id, user_id, child_name, child_age, status, previewed_at, preview, preview_progress, book_type, flavour, details')
     .eq('id', orderId)
     .maybeSingle()
   if (!order || order.book_type !== 'storybook') return notFound()
@@ -43,7 +44,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   const preview = order.preview as OrderPreview
   const prices = await getPrices()
   const digital = prices.find((p) => p.product === 'storybook_digital' && p.currency === 'INR' && !p.coming_soon)
-  const totalPages = resolvePageCount('recommended', order.child_age)
+  const totalPages = order.flavour === 'helper' ? HELPER_PAGES : resolvePageCount('recommended', order.child_age)
   return NextResponse.json({
     state: 'ready',
     childName,
@@ -54,6 +55,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     priceLabel: digital ? formatPrice(digital.amount_minor, digital.currency) : null,
     expiresAt: expiresAt.toISOString(),
     isOwner,
+    // Helper books: the family's words to point out, and the chart that comes with it.
+    helper: order.flavour === 'helper',
+    familyWords: order.flavour === 'helper' && order.details?.helper ? familyWords(order.details.helper) : [],
   })
 }
 

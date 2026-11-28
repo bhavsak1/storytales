@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { getAdminClient } from '@/lib/server/admin'
 import { getRequestUser } from '@/lib/server/auth'
-import { getStoryForOrder } from '@/lib/server/books'
+import { getStoryForOrder, helperExtrasFor } from '@/lib/server/books'
+import { withChild } from '@/lib/helpers'
 import { verifyLink } from '@/lib/server/preview-link'
 
 export const dynamic = 'force-dynamic'
@@ -14,7 +15,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   const admin = getAdminClient()
   const { data: order } = await admin
     .from('orders')
-    .select('id, user_id, child_name, status, payment_status, details')
+    .select('id, user_id, child_name, status, payment_status, details, flavour, topic_slug')
     .eq('id', orderId)
     .maybeSingle()
   if (!order || order.payment_status !== 'paid') return notFound()
@@ -28,6 +29,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   const { data: ills } = await admin.from('illustrations').select('page_number, image_url').eq('order_id', order.id)
   const byPage = new Map((ills ?? []).map((r) => [r.page_number as number, r.image_url as string]))
   const pages = (story.pages_json ?? []) as { page: number; text: string }[]
+  const extras = await helperExtrasFor(order)
+  const t = new URL(request.url).searchParams.get('t')
+  const chartQ = (size: string) => `/api/orders/${order.id}/chart?size=${size}${!isOwner && t ? `&t=${encodeURIComponent(t)}` : ''}`
   return NextResponse.json({
     state: 'ready',
     childName: order.child_name,
@@ -37,6 +41,14 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     // Only the owner downloads the PDF (it is behind sign-in).
     pdfHref: isOwner && story.pdf_path ? `/api/books/${story.id}/pdf` : null,
     isOwner,
+    // Helper books (S9): printable chart and the "For grown-ups" tips.
+    helper: extras
+      ? {
+          chartA4: chartQ('a4'),
+          chartLetter: chartQ('letter'),
+          grownUps: extras.grown_ups.map((tip) => withChild(tip, order.child_name as string)),
+        }
+      : null,
   })
 }
 

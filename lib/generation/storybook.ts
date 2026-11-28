@@ -1,19 +1,18 @@
 // Full storybook generation for a paid order. Called only after the server has
 // checked the owner and the payment (see claimForGeneration).
-import { getAnthropic, getFal } from '@/lib/providers'
-import { config } from '@/lib/config'
+import { getFal } from '@/lib/providers'
 import {
   StoryPage,
   resolvePageCount,
   getIllustratedPages,
   extractSceneDescription,
-  buildPrompt,
 } from '@/lib/story-prompts'
 import { getAdminClient } from '@/lib/server/admin'
 import { signedPhotoUrl } from '@/lib/server/storage'
 import type { OrderPreview, OrderRow } from '@/lib/server/orders'
 import { getStoryForOrder } from '@/lib/server/books'
 import { CostMeter } from '@/lib/server/costs'
+import { bookPageCount, writeStory } from './write'
 
 export function illustrationRequest(sceneDesc: string, photoUrl: string | null) {
   return {
@@ -67,28 +66,26 @@ export async function writeStorybook(order: OrderRow): Promise<string> {
   if (existing) return existing.id
 
   const d = order.details || {}
-  const pageCount = resolvePageCount(d.storyLength || '', order.child_age)
-  const { systemPrompt, userPrompt } = buildPrompt({
+  const request = {
+    flavour: order.flavour ?? 'story',
     childName: order.child_name,
     age: order.child_age,
     gender: d.gender || 'Keep it neutral',
     interests: order.interests,
     theme: order.theme,
-    pageCount,
-  })
-
-  const message = await getAnthropic().messages.create({
-    model: config.models.story,
-    max_tokens: 8192,
-    system: systemPrompt,
-    messages: [{ role: 'user', content: userPrompt + continuationNote(order.preview) }],
-  })
+    helper: d.helper ?? null,
+  }
+  const pageCount = bookPageCount(request, resolvePageCount(d.storyLength || '', order.child_age))
   const meter = new CostMeter('book')
-  meter.claude(config.models.story, message.usage)
+  const story = await writeStory(request, pageCount, {
+    maxTokens: 8192,
+    meter,
+    extra: continuationNote(order.preview),
+    checkWords: true,
+  })
   await meter.save(order.id)
-  const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
-  const story = JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
-  const pages = keepPreviewPages(story.pages as StoryPage[], order.preview)
+  // Never more pages than asked for (a model can repeat the preview pages).
+  const pages = keepPreviewPages((story.pages as StoryPage[]).slice(0, pageCount), order.preview)
 
   const { data, error } = await getAdminClient()
     .from('stories')

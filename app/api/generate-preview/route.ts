@@ -4,6 +4,8 @@ import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
 import { createDraftOrder } from '@/lib/server/preview'
 import { isOwnPhotoPath, signedPhotoUrl } from '@/lib/server/storage'
 import { paintPreview } from '@/lib/generation/preview'
+import { cleanHelperAnswers } from '@/lib/helpers'
+import { getTopic } from '@/lib/server/topics'
 
 // Long enough for Claude plus two paintings.
 export const maxDuration = 300
@@ -22,7 +24,14 @@ export async function POST(request: Request) {
 
     const body = await request.json()
     const photoPath = isOwnPhotoPath(user.id, body.photoPath) ? (body.photoPath as string) : null
-    const orderId = await createDraftOrder(body, user.id, user.email)
+    // Helper books (S9): the topic must be a live one; answers are cleaned.
+    let helper = body.flavour === 'helper' ? cleanHelperAnswers(body.helper) : null
+    if (body.flavour === 'helper') {
+      const topic = helper ? await getTopic(helper.topic) : null
+      if (!topic) return NextResponse.json({ error: 'Please pick a topic.' }, { status: 400 })
+      helper = { ...helper!, topic: topic.slug }
+    }
+    const orderId = await createDraftOrder(body, user.id, user.email, helper)
     if (!orderId) throw new Error('Could not create order')
 
     const input = {
@@ -31,6 +40,8 @@ export async function POST(request: Request) {
       gender: String(body.gender ?? ''),
       interests: String(body.interests ?? '').slice(0, 300),
       theme: String(body.theme ?? '').slice(0, 200),
+      flavour: helper ? 'helper' : 'story',
+      helper,
     }
     const run = async () => paintPreview(orderId, input, photoPath ? await signedPhotoUrl(photoPath) : null)
 

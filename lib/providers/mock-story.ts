@@ -30,10 +30,20 @@ function childName(text: string): string {
 
 const WORDS = ['Apple', 'Ball', 'Cat', 'Drum', 'Elephant', 'Fish', 'Goat', 'Hat']
 
-function fillLine(line: string, n: number, name: string): Record<string, unknown> {
+/** Helper prompts (S9) tag the family's words; the mock story uses them. */
+function familyTags(text: string): { word?: string; comfort?: string } {
+  return {
+    word: text.match(/<family_word>([^<]+)<\/family_word>/)?.[1]?.trim(),
+    comfort: text.match(/<comfort>([^<]+)<\/comfort>/)?.[1]?.trim(),
+  }
+}
+
+function fillLine(line: string, n: number, name: string, fam: { word?: string; comfort?: string } = {}): Record<string, unknown> {
   const page: Record<string, unknown> = { page: n }
   const textOnly = line.includes('text only page')
-  page.text = `${name} smiled on page ${n} and found a little surprise.`
+  page.text = fam.word
+    ? `${name} said "${fam.word}" on page ${n}${fam.comfort ? ` and held ${fam.comfort} close` : ''}. Step by step, it went well.`
+    : `${name} smiled on page ${n} and found a little surprise.`
   if (/"scene":\s*\{/.test(line)) {
     page.scene = textOnly
       ? 'text only page — no illustration'
@@ -58,6 +68,7 @@ function fillLine(line: string, n: number, name: string): Record<string, unknown
 export function mockClaudeText(params: CreateParams): string {
   const text = promptText(params)
   const name = childName(text)
+  const fam = familyTags(text)
 
   if (hasImage(params)) {
     if (text.includes('is_valid')) {
@@ -74,11 +85,11 @@ export function mockClaudeText(params: CreateParams): string {
   const total = text.match(/\((\d+) pages total/)
   let pages: Record<string, unknown>[]
   if (total && lines.length > 0) {
-    pages = Array.from({ length: Number(total[1]) }, (_, i) => fillLine(lines[0], i + 1, name))
+    pages = Array.from({ length: Number(total[1]) }, (_, i) => fillLine(lines[0], i + 1, name, fam))
   } else if (lines.length > 0) {
     pages = lines.map((l, i) => {
       const num = l.match(/"page":\s*(\d+)/)
-      return fillLine(l, num ? Number(num[1]) : i + 1, name)
+      return fillLine(l, num ? Number(num[1]) : i + 1, name, fam)
     })
   } else {
     pages = [fillLine('', 1, name), fillLine('', 2, name)]

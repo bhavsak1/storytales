@@ -5,7 +5,7 @@ import { LanguageToggle } from './LanguageToggle'
 // instead of a link, so the header never leads to a 404.
 const NAV: { label: string; href: string | null }[] = [
   { label: 'Post', href: null },
-  { label: 'Helpers', href: null },
+  { label: 'Helpers', href: '/helpers' },
   { label: 'Heritage', href: null },
   { label: 'My books', href: '/books' },
 ]

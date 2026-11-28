@@ -7,6 +7,8 @@ import { renderColoringPdf, type ColoringPdfPage } from '@/lib/pdf/coloring'
 import { getAdminClient } from './admin'
 import { uploadPdf } from './storage'
 import type { OrderRow } from './orders'
+import { getTopic } from './topics'
+import type { HelperExtras } from '@/lib/helpers'
 
 export interface StoryRow {
   id: string
@@ -42,6 +44,12 @@ async function illustrationsFor(story: StoryRow): Promise<(string | null)[]> {
   return (story.pages_json as { page: number }[]).map((p) => byPage.get(p.page) ?? null)
 }
 
+/** The reward chart and grown-ups tips for a Helper book, else null. */
+export async function helperExtrasFor(order: Pick<OrderRow, 'flavour' | 'topic_slug'>): Promise<HelperExtras | null> {
+  if (order.flavour !== 'helper' || !order.topic_slug) return null
+  return (await getTopic(order.topic_slug))?.extras ?? null
+}
+
 /** Builds and saves the PDF once. Returns the storage path. */
 export async function ensureBookPdf(order: OrderRow, story: StoryRow): Promise<string> {
   if (story.pdf_path) return story.pdf_path
@@ -63,6 +71,7 @@ export async function ensureBookPdf(order: OrderRow, story: StoryRow): Promise<s
           illustrations,
           childName: order.child_name,
           dedication,
+          extras: await helperExtrasFor(order),
         })
   // Folder per user so an owner's files can be found (and deleted) together.
   const path = `${order.user_id}/${order.id}.pdf`

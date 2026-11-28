@@ -1,6 +1,8 @@
 // Builds the storybook PDF (jsPDF). Moved out of /api/generate-pdf in S2 so
 // it only ever renders content loaded from the database.
 import { fetchImageAsBase64 } from './images'
+import type { HelperExtras } from '@/lib/helpers'
+import { drawGrownUps, drawRewardChart } from './helper-extras'
 
 export interface StoryPdfPage {
   page: number
@@ -14,10 +16,12 @@ export interface StoryPdfInput {
   illustrations: (string | null)[]
   childName: string
   dedication: string
+  /** Helper books (S9): reward chart and "For grown-ups" pages before The End. */
+  extras?: HelperExtras | null
 }
 
 export async function renderStorybookPdf(input: StoryPdfInput): Promise<Buffer> {
-  const { title, pages, illustrations, childName, dedication } = input
+  const { title, pages, illustrations, childName, dedication, extras } = input
     const { jsPDF } = await import('jspdf')
     const doc = new jsPDF({
       orientation: 'portrait',
@@ -198,6 +202,13 @@ doc.text('* * *', pageWidth / 2, 95, { align: 'center' })
         pageHeight - 6,
         { align: 'center' }
       )
+    }
+
+    if (extras) {
+      doc.addPage()
+      drawRewardChart(doc, extras, childName)
+      doc.addPage()
+      drawGrownUps(doc, extras, childName)
     }
 
     // ── LAST PAGE ──

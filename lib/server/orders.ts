@@ -1,4 +1,5 @@
 // Server-side order access. Every lookup is scoped to the signed-in owner.
+import type { HelperAnswers } from '@/lib/helpers'
 import { getAdminClient } from './admin'
 
 export type BookType = 'storybook' | 'coloringbook'
@@ -11,6 +12,8 @@ export interface OrderDetails {
   photoPath?: string | null
   mode?: 'abc' | '123'
   pageCount?: number
+  /** Helper books (S9): the family's words, comfort, worry and routine. */
+  helper?: HelperAnswers | null
 }
 
 export interface OrderRow {
@@ -32,6 +35,8 @@ export interface OrderRow {
   gift?: boolean
   previewed_at?: string | null
   created_at?: string
+  flavour?: string
+  topic_slug?: string | null
 }
 
 export type OrderStatus = 'draft' | 'previewed' | 'paid' | 'generating' | 'ready' | 'failed'
@@ -44,7 +49,7 @@ export interface OrderPreview {
 }
 
 const COLUMNS =
-  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at, gift, previewed_at, created_at'
+  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at, gift, previewed_at, created_at, flavour, topic_slug'
 
 /** The order, only if it belongs to this user. */
 export async function getOwnOrder(userId: string, orderId: unknown): Promise<OrderRow | null> {

@@ -1,6 +1,9 @@
 // The home page sentence ("Once upon a time, Meera, age 5, who loved
-// elephants, flew off to the floating islands.") as data. Shared by the home
+// elephants, flew off to the floating islands.") as data. A Helper book (S9)
+// keeps the family's answers in `helper`; a plain storybook leaves it null. Shared by the home
 // form, /api/drafts and the create page, so they all agree on what a draft is.
+
+import { cleanHelperAnswers, type HelperAnswers } from './helpers'
 
 export const LOVES = ['elephants', 'dinosaurs', 'cricket', 'rockets', 'mangoes', 'trains', 'dancing', 'dragons'] as const
 
@@ -24,6 +27,7 @@ export interface Draft {
   loves: string
   place: string
   lang: 'en' | 'hi'
+  helper?: HelperAnswers | null
 }
 
 export const DRAFT_KEY = 'sg-draft'
@@ -49,6 +53,7 @@ export function cleanDraft(input: unknown): Draft {
     loves: loves || EMPTY_DRAFT.loves,
     place: PLACES.some((p) => p.phrase === place) ? place : EMPTY_DRAFT.place,
     lang: o.lang === 'hi' ? 'hi' : 'en',
+    helper: o.helper ? cleanHelperAnswers(o.helper) : null,
   }
 }
 

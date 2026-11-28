@@ -1,13 +1,14 @@
 // The free 2-page preview: write the first pages with Claude, paint them with
 // fal.ai, and keep the order's preview_progress up to date so the painting
 // screen can show real progress.
-import { config } from '@/lib/config'
-import { getAnthropic, getFal } from '@/lib/providers'
-import { buildPrompt, extractSceneDescription, type StoryPage } from '@/lib/story-prompts'
+import { getFal } from '@/lib/providers'
+import { extractSceneDescription } from '@/lib/story-prompts'
+import type { HelperAnswers } from '@/lib/helpers'
 import { getAdminClient } from '@/lib/server/admin'
 import { CostMeter } from '@/lib/server/costs'
 import { transition, type OrderPreview } from '@/lib/server/orders'
 import { illustrationRequest } from './storybook'
+import { writeStory } from './write'
 
 export const PREVIEW_PAGES = 2
 export const PREVIEW_HOURS = 24
@@ -27,31 +28,15 @@ export interface PreviewInput {
   gender: string
   interests: string
   theme: string
+  flavour?: string
+  helper?: HelperAnswers | null
 }
 
 async function setProgress(orderId: string, progress: PreviewProgress) {
   await getAdminClient().from('orders').update({ preview_progress: progress }).eq('id', orderId)
 }
 
-/** Parses Claude's JSON, closing a response that was cut off mid-way. */
-export function parseStoryJson(raw: string): { title: string; pages: StoryPage[] } {
-  const cleaned = raw.replace(/```json/g, '').replace(/```/g, '').trim()
-  try {
-    return JSON.parse(cleaned)
-  } catch {
-    let repaired = cleaned
-    const cut = Math.max(repaired.lastIndexOf('},'), repaired.lastIndexOf('}]'))
-    if (cut > 0) repaired = repaired.substring(0, cut + 1)
-    const count = (re: RegExp) => (repaired.match(re) || []).length
-    repaired += ']'.repeat(Math.max(0, count(/\[/g) - count(/]/g)))
-    repaired += '}'.repeat(Math.max(0, count(/{/g) - count(/}/g)))
-    try {
-      return JSON.parse(repaired)
-    } catch {
-      throw new Error('Could not parse story response')
-    }
-  }
-}
+export { parseStoryJson } from './parse'
 
 /** A short phrase for the painting screen, from a page's text. */
 export function nowLabel(text: string): string {
@@ -73,22 +58,7 @@ export async function paintPreview(
 ): Promise<OrderPreview | null> {
   try {
     await setProgress(orderId, { stage: 'writing', done: 0, total: PREVIEW_PAGES })
-    const { systemPrompt, userPrompt } = buildPrompt({
-      childName: input.childName,
-      age: input.age || '4-5 years',
-      gender: input.gender || 'Keep it neutral',
-      interests: input.interests,
-      theme: input.theme,
-      pageCount: PREVIEW_PAGES,
-    })
-    const message = await getAnthropic().messages.create({
-      model: config.models.story,
-      max_tokens: 4096,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
-    })
-    meter.claude(config.models.story, message.usage)
-    const story = parseStoryJson(message.content[0].type === 'text' ? message.content[0].text : '')
+    const story = await writeStory({ ...input, flavour: input.flavour ?? 'story' }, PREVIEW_PAGES, { maxTokens: 4096, meter })
     const pages = story.pages.slice(0, PREVIEW_PAGES)
 
     const fal = await getFal()

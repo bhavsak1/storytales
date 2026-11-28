@@ -49,8 +49,8 @@ export function StartFlow() {
       <div className="max-w-[560px] mx-auto px-4 py-16 flex flex-col gap-5">
         <h1 className="m-0 font-serif text-[32px]">Let&apos;s start with their name</h1>
         <p className="m-0">Fill in the sentence on the home page first. It takes a few seconds.</p>
-        <Link href="/" className="font-bold">
-          Go to the home page
+        <Link href={draft?.helper ? `/helpers/${draft.helper.topic}` : '/'} className="font-bold">
+          {draft?.helper ? 'Go back to the questions' : 'Go to the home page'}
         </Link>
       </div>
     )
@@ -66,8 +66,9 @@ export function StartFlow() {
       body: JSON.stringify({
         childName: name,
         age: ageGroup(draft.age),
-        interests: draft.loves,
-        theme: draft.place,
+        interests: draft.helper ? '' : draft.loves,
+        theme: draft.helper ? '' : draft.place,
+        ...(draft.helper ? { flavour: 'helper', helper: draft.helper } : {}),
         gender: '',
         storyLength: 'recommended',
         photoPath,
@@ -142,7 +143,7 @@ export function StartFlow() {
   return (
     <div className="max-w-[560px] mx-auto px-4 pb-10">
       <p aria-hidden="true" className="m-0 pt-6 pb-10 font-serif text-[30px] leading-[1.4] text-muted/50">
-        Once upon a time, {name}, age {draft.age}, who loved {draft.loves}…
+        {draft.helper ? `Once upon a time, ${name}, age ${draft.age}…` : `Once upon a time, ${name}, age ${draft.age}, who loved ${draft.loves}…`}
       </p>
 
       <section aria-labelledby="photo-heading" className="bg-paper-light rounded-t-[20px] -mx-4 px-5 pt-3 pb-8 shadow-[0_-10px_30px_rgba(30,42,90,0.08)] flex flex-col gap-5">

@@ -1,7 +1,8 @@
 import type { MetadataRoute } from 'next'
 import { BLOG_POSTS } from '@/lib/blog-data'
+import { getTopics } from '@/lib/server/topics'
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://storygennie.com';
 
   const blogUrls: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
@@ -25,5 +26,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     ...blogUrls,
+    { url: `${baseUrl}/helpers`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    ...(await getTopics('helper')).map((t) => ({
+      url: `${baseUrl}/helpers/${t.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
   ]
 }
