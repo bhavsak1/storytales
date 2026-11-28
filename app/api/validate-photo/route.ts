@@ -5,6 +5,7 @@ import { validateExternalUrl } from '@/lib/security'
 import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
 import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
 import { CostMeter } from '@/lib/server/costs'
+import { hasPhotoConsent } from '@/lib/server/consent'
 import { isAllowedImageType, signedPhotoUrl, uploadChildPhoto } from '@/lib/server/storage'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +19,10 @@ export async function POST(request: Request) {
   try {
     const user = await getRequestUser(request)
     if (!user) return unauthorized()
+    // A parent or guardian must agree before any child photo is uploaded.
+    if (!(await hasPhotoConsent(user.id))) {
+      return NextResponse.json({ valid: false, error: 'Please confirm you are the parent or guardian first.' }, { status: 403 })
+    }
     if (!(await consumeLimit('photoCheck', [`user:${user.id}`, `ip:${requestIp(request)}`]))) return tooMany()
 
     const formData = await request.formData()

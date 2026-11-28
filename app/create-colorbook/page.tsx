@@ -71,6 +71,7 @@ export default function CreateColorbook() {
   const [photoValidating, setPhotoValidating] = useState(false)
   const [photoValid, setPhotoValid] = useState<boolean | null>(null)
   const [photoError, setPhotoError] = useState('')
+const [photoConsent, setPhotoConsent] = useState(false)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [photoPath, setPhotoPath] = useState<string | null>(null)
   const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
@@ -134,6 +135,19 @@ const [paymentLoading, setPaymentLoading] = useState(false)
     try {
       const fd = new FormData()
       fd.append('photo', file)
+
+      const consent = await fetch('/api/consent', {
+
+        method: 'POST',
+
+        headers: { 'content-type': 'application/json' },
+
+        body: JSON.stringify({ agree: photoConsent }),
+
+      })
+
+      if (!consent.ok) throw new Error('consent')
+
 
       const response = await fetch('/api/validate-photo?mode=coloringbook', {
         method: 'POST',
@@ -405,7 +419,11 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                   </span>
                 </label>
 
-                <div onClick={() => document.getElementById('photo-input')?.click()} className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${photoPreview ? photoValid === true ? 'border-green-400 bg-green-50' : photoValid === false ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50' : 'border-amber-300 bg-amber-50 hover:border-amber-400 hover:bg-amber-100'}`}>
+                <label className="flex items-start gap-2 text-sm text-amber-900 mb-2">
+                  <input type="checkbox" className="mt-1" checked={photoConsent} onChange={(e) => setPhotoConsent(e.target.checked)} />
+                  <span>I&apos;m {formData.childName || 'the child'}&apos;s parent or guardian and I agree to this use of their photo. It is deleted within 7 days. <a href="/privacy" className="underline">Privacy</a></span>
+                </label>
+                <div onClick={() => (photoConsent ? document.getElementById('photo-input')?.click() : setPhotoError('Please tick the parent or guardian box first.'))} className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${photoPreview ? photoValid === true ? 'border-green-400 bg-green-50' : photoValid === false ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50' : 'border-amber-300 bg-amber-50 hover:border-amber-400 hover:bg-amber-100'}`}>
                   <input type="file" id="photo-input" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
 
                   {photoPreview ? (

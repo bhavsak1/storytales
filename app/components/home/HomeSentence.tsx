@@ -134,7 +134,7 @@ export function HomeSentence({ priceLabel }: { priceLabel: string | null }) {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
     } catch {}
     await flush()
-    router.push('/create?from=home')
+    router.push('/start')
   }
 
   const title = coverTitle(draft)
@@ -217,7 +217,7 @@ export function HomeSentence({ priceLabel }: { priceLabel: string | null }) {
                 <path d="M8 7l1.5-3h5L16 7" />
               </svg>
             </span>
-            add their photo on the next step
+            add their photo next
           </span>
         </div>
         <p id="home-hint" role="status" className="m-0 -mt-3 min-h-6 font-bold text-vermilion-strong">
@@ -227,8 +227,7 @@ export function HomeSentence({ priceLabel }: { priceLabel: string | null }) {
         <ol className="m-0 p-0 list-none grid gap-4 sm:grid-cols-3 border-t border-rule pt-5 text-sm text-muted">
           <li>1. Photo is optional, turned into a cartoon, deleted in 7 days.</li>
           <li>
-            2. Peek at the first pages free.
-            {priceLabel ? ` Keep the whole book for ${priceLabel}.` : ''}
+            2. Peek free. {priceLabel ? `Keep the whole book for ${priceLabel}. ` : ''}No sign-up to peek.
           </li>
           <li>3. Download the PDF and read it on any device.</li>
         </ol>

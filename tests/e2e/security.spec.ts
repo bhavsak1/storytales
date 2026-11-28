@@ -117,6 +117,7 @@ test('a photo check stores the photo privately under the parent', async ({ reque
   await resetRateLimits()
   const me = await signIn(PARENT)
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  expect((await request.post('/api/consent', { headers: me.headers, data: { agree: true } })).status()).toBe(200)
   const res = await request.post('/api/validate-photo', {
     headers: me.headers,
     multipart: { photo: { name: 'kid.png', mimeType: 'image/png', buffer: png } },

@@ -7,6 +7,8 @@ import { getAdminClient } from './admin'
 export const LIMITS = {
   preview: 3,       // story + colouring previews per day
   photoCheck: 10,   // photo checks per day
+  emailLink: 5,     // "Email me the link" per day
+  consent: 20,      // photo consents per day
   draft: 300,       // home-page draft saves per IP per day (debounced while typing)
 } as const
 

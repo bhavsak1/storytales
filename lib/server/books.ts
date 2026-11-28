@@ -74,7 +74,7 @@ export async function ensureBookPdf(order: OrderRow, story: StoryRow): Promise<s
   return path
 }
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 

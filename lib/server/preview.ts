@@ -24,3 +24,19 @@ export async function savePreviewOrder(
   if (error || !data) return null
   return data.id as string
 }
+
+/** Creates the draft order a storybook preview is painted into. */
+export async function createDraftOrder(
+  body: Record<string, unknown>,
+  userId: string,
+  userEmail: string | undefined
+): Promise<string | null> {
+  const input = await parseOrderInput({ ...body, bookType: 'storybook' }, userId, userEmail)
+  const { data, error } = await getAdminClient()
+    .from('orders')
+    .insert({ ...input, status: 'draft', payment_status: 'pending', preview_progress: { stage: 'writing', done: 0, total: 2 } })
+    .select('id')
+    .single()
+  if (error || !data) return null
+  return data.id as string
+}

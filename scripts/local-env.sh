@@ -21,6 +21,7 @@ INNGEST_INLINE=1
 RAZORPAY_WEBHOOK_SECRET=mock_webhook_secret
 OWNER_ALERT_EMAIL=owner@test.local
 ADMIN_EMAILS=parent@test.local
+PREVIEW_LINK_SECRET=local-preview-link-secret
 EOF
 
 echo "Wrote .env.local (Supabase at ${API_URL}, AI_MODE=mock)"

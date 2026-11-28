@@ -93,15 +93,23 @@ test('starting without a name or a sensible age asks for it', async ({ page }) =
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('a filled sentence carries into the preview flow', async ({ page, context }) => {
-  await context.addCookies(await sessionCookies(PARENT))
+test('a filled sentence carries into the preview flow', async ({ page }) => {
   await page.goto('/')
   await fillSentence(page, 'Anaya', '6')
   await page.getByRole('button', { name: /the floating islands/ }).click()
   await page.getByRole('button', { name: 'the snowy Himalayas' }).click()
   await page.getByRole('button', { name: /paint the first pages/i }).click()
 
-  await expect(page).toHaveURL(/\/create/)
+  await expect(page).toHaveURL(/\/start$/)
+  await expect(page.getByRole('heading', { name: 'Put Anaya in the pictures' })).toBeVisible()
+  await expect(page.getByText('Once upon a time, Anaya, age 6, who loved elephants…')).toBeAttached()
+})
+
+test('the old create page picks up the sentence too', async ({ page, context }) => {
+  await context.addCookies(await sessionCookies(PARENT))
+  await page.goto('/')
+  await fillSentence(page, 'Anaya', '6')
+  await page.goto('/create')
   await expect(page.locator('input[value="Anaya"]')).toBeVisible()
   await expect(page.locator('select').first()).toHaveValue('6-7 years')
 })
