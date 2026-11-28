@@ -10,6 +10,7 @@ describe('home sentence drafts', () => {
       place: 'the moon',
       lang: 'hi',
       helper: null,
+      post: null,
     })
     expect(cleanDraft(null)).toMatchObject({ name: '', age: '', place: 'the floating islands', lang: 'en' })
     expect(cleanDraft({ name: 'x'.repeat(100) }).name).toHaveLength(40)

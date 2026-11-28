@@ -74,7 +74,7 @@ test('the drafts API cleans what it is sent and ignores unknown ids', async ({ r
   const { id } = await res.json()
   expect(id).not.toBe('00000000-0000-0000-0000-000000000000')
   const { data } = await serviceClient().from('drafts').select('data, user_id').eq('id', id).single()
-  expect(data!.data).toEqual({ name: 'bAsha/b', age: '99', loves: 'kites', place: 'the floating islands', lang: 'en', helper: null })
+  expect(data!.data).toEqual({ name: 'bAsha/b', age: '99', loves: 'kites', place: 'the floating islands', lang: 'en', helper: null, post: null })
   expect(data!.user_id).toBeNull()
 
   expect((await request.get('/api/drafts/not-a-uuid')).status()).toBe(404)

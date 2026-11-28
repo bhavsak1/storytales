@@ -50,7 +50,7 @@
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
 | S9 | Flavour framework + Helper books | S8 | L | OI-05, OI-06 | In review |
-| S10 | StoryGennie Post | S9 | L | OI-07 | Todo |
+| S10 | StoryGennie Post | S9 | L | OI-07 | In review |
 | S11 | Heritage edition | S9 | XL | OI-08, OI-09 | Todo |
 | S12 | International: currency, payments, regions | S11 | XL | OI-10, OI-11 | Todo |
 
@@ -235,3 +235,4 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 | 28 Nov 2026 | S7 In review. Consent is now required before any photo upload on every page, so the v1 /create and /create-colorbook pages gained a parent/guardian checkbox too. The preview's "turn the page" corner goes to today's /create checkout until S8 builds "This book belongs to". "Email me the link" sends a signed link (new env `PREVIEW_LINK_SECRET`). Painting progress is per page (writing, then page 1 of 2, 2 of 2), not a seconds countdown |
 | 28 Nov 2026 | S8 In review. Referral (OI-04 lean): same discount both sides, amount in the `prices` table (`referral_discount`, seeded ₹10, owner to set). Sign-in at checkout uses a 6-digit email code (new Supabase email templates) or Google; the guest's preview is claimed by the account. My books moved to `/books` (`/orders` redirects). Read-aloud is English only: Hindi reading waits until books have Hindi text (S11). The making screen shows real steps (story, pictures, PDF), not per-page counts |
 | 28 Nov 2026 | S9 In review. Topic prompt templates, questions and book extras are editable in the `topics` table; the safety rules (calm, never shaming, no medical claims, use the family's words) are fixed in code and always wrap the template. OI-05 lean: no expert is named anywhere until the owner has one (mockup's "Reviewed by [EXPERT NAME]" left out). OI-06 lean: no "7 stars unlocks a bonus chapter". Helper books use the storybook price for now (no separate Helper price row). The Helper home card and the header link now go to `/helpers`. A full Helper book is checked for the family's words and gets one retry if they are missing |
+| 28 Nov 2026 | S10 In review. OI-07 lean: email only; a WhatsApp channel sits behind the same delivery interface with no provider yet. A post is a storybook order (flavour `post`) plus a `post_deliveries` row; occasions are `post` topics. The parent can edit to/from, note, email and time (or cancel) until it is sent; edits don't rewrite the book. The optional voice note is not built (feature flag item left for later). If the book isn't ready at the delivery time, it goes as soon as it is (checked every 5 minutes for an hour). Posts use the storybook price |

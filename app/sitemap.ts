@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     ...blogUrls,
+    { url: `${baseUrl}/post`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/helpers`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     ...(await getTopics('helper')).map((t) => ({
       url: `${baseUrl}/helpers/${t.slug}`,

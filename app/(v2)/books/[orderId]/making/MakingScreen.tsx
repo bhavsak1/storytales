@@ -16,6 +16,7 @@ type Status = {
   gift?: boolean
   dedication?: string
   steps?: { written: boolean; painted: boolean; bound: boolean }
+  post?: { recipient: string; when: string; status: string } | null
 }
 
 const POLL_MS = 2000
@@ -146,6 +147,21 @@ export function MakingScreen({ orderId }: { orderId: string }) {
             </div>
             <p role="status" className="m-0 min-h-5 text-sm">{saved}</p>
           </form>
+        )}
+
+        {s.post && (
+          <div data-testid="post-status" className="border-2 border-dashed border-vermilion-strong rounded-[4px] p-4 flex flex-col gap-2">
+            <p className="m-0 font-bold">
+              {s.post.status === 'sent'
+                ? `Posted to ${s.post.recipient}`
+                : s.post.status === 'cancelled'
+                  ? 'This post was cancelled. The book stays in My books.'
+                  : `We'll post it to ${s.post.recipient} on ${s.post.when}.`}
+            </p>
+            {['draft', 'scheduled'].includes(s.post.status) && (
+              <Link href={`/post/${orderId}/edit`} className="font-bold">Change or cancel the post</Link>
+            )}
+          </div>
         )}
 
         <Link href="/books" className="self-center font-bold mt-6">Go to My books</Link>

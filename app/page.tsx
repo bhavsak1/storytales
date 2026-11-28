@@ -12,10 +12,10 @@ import { site } from '@/lib/site'
 export const revalidate = 60
 
 const POST_MOMENTS = [
-  { label: 'Birthday', tone: 'vermilion' },
-  { label: 'Diwali', tone: 'turmeric' },
-  { label: 'First day of school', tone: 'green' },
-  { label: 'New baby sibling', tone: 'plum' },
+  { label: 'Birthday', slug: 'birthday', tone: 'vermilion' },
+  { label: 'Diwali', slug: 'diwali', tone: 'turmeric' },
+  { label: 'First day of school', slug: 'first-day-of-school', tone: 'green' },
+  { label: 'New baby sibling', slug: 'new-baby-sibling', tone: 'plum' },
 ] as const
 
 export default async function HomePage() {
@@ -47,22 +47,27 @@ export default async function HomePage() {
 
       <HomeSentence priceLabel={priceLabel} />
 
-      {/* Post band. StoryGennie Post arrives in S10, so it is shown as coming soon. */}
+      {/* Post band (S10): each moment opens its address form. */}
       <section aria-labelledby="post-heading" className="bg-ink text-paper">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-7 py-14 grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:items-center">
           <div className="flex flex-col gap-5">
-            <p className="m-0 font-hand text-xl text-turmeric">soon · StoryGennie Post</p>
+            <p className="m-0 font-hand text-xl text-turmeric">StoryGennie Post</p>
             <h2 id="post-heading" className="m-0 font-serif text-[32px] sm:text-[40px] leading-[1.12]">
               A book for the moment, posted on the morning it matters.
             </h2>
-            <p className="m-0 text-[#C9CDE6]">Coming soon. Make a book today and it is yours to keep and share.</p>
+            <p className="m-0 text-[#C9CDE6]">Pick a moment. We write and paint it with them as the hero, and post it by email at the date and time you choose.</p>
+            <Link href="/post" className="self-start min-h-12 px-5 inline-flex items-center rounded-[4px] bg-turmeric text-ink no-underline font-bold">
+              Send a story by Post
+            </Link>
           </div>
           <ul className="m-0 p-0 list-none grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             {POST_MOMENTS.map((m) => (
-              <li key={m.label} className="relative h-[110px] bg-paper-light text-ink rounded-[3px] p-3 flex items-end overflow-hidden">
+              <li key={m.label}>
+                <Link href={`/post/new/${m.slug}`} className="relative h-[110px] bg-paper-light text-ink rounded-[3px] p-3 flex items-end overflow-hidden no-underline">
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-12 bg-paper-dark [clip-path:polygon(0_0,100%_0,50%_100%)]" />
                 <Stamp tone={m.tone} size="sm" className="absolute right-2.5 top-2.5" />
                 <span className="relative font-serif text-[17px] leading-tight">{m.label}</span>
+                </Link>
               </li>
             ))}
           </ul>

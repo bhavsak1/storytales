@@ -4,7 +4,7 @@ import { LanguageToggle } from './LanguageToggle'
 // Flavour pages arrive in S9–S11. Until a route exists it shows as "soon"
 // instead of a link, so the header never leads to a 404.
 const NAV: { label: string; href: string | null }[] = [
-  { label: 'Post', href: null },
+  { label: 'Post', href: '/post' },
   { label: 'Helpers', href: '/helpers' },
   { label: 'Heritage', href: null },
   { label: 'My books', href: '/books' },

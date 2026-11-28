@@ -3,6 +3,7 @@ import { getAdminClient } from '@/lib/server/admin'
 import { getRequestUser, unauthorized } from '@/lib/server/auth'
 import { getOwnOrder } from '@/lib/server/orders'
 import { getStoryForOrder } from '@/lib/server/books'
+import { postSummary } from '@/lib/server/posts'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
       gift: order.gift ?? false,
       dedication: order.details?.dedication ?? '',
       steps: { written: !!story, painted: (count ?? 0) > 0, bound: !!story?.pdf_path },
+      post: order.flavour === 'post' ? await postSummary(order.id) : null,
     })
   }
 
@@ -46,5 +48,6 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     story: story ? { title: story.title, pages } : null,
     illustrations: pages.map((p) => byPage.get(p.page) ?? null),
     pdfUrl: story?.pdf_url ?? null,
+    post: order.flavour === 'post' ? await postSummary(order.id) : null,
   })
 }

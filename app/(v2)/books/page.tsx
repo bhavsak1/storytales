@@ -7,6 +7,7 @@ import { createSupabaseServer } from '@/lib/supabase-server'
 import { getAdminClient } from '@/lib/server/admin'
 import { codeFor, referralDiscount } from '@/lib/server/referrals'
 import { previewExpiresAt } from '@/lib/generation/preview'
+import { formatDelivery } from '@/lib/post'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'My books · StoryGennie', robots: { index: false } }
@@ -20,6 +21,7 @@ interface Row {
   gift: boolean
   details: { dedication?: string } | null
   created_at: string
+  flavour: string
   stories: { title: string }[] | null
 }
 
@@ -31,14 +33,25 @@ function when(d: Date): string {
   return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: 'numeric', minute: '2-digit' })
 }
 
-function shelfTiles(rows: Row[], now = Date.now()): Tile[] {
+type PostInfo = { order_id: string; status: string; deliver_at: string; time_zone: string }
+
+/** A Post's line under its tile. */
+function postNote(p: PostInfo | undefined): string {
+  if (!p) return ''
+  if (p.status === 'sent') return 'Posted to the family'
+  if (p.status === 'cancelled') return 'Post cancelled'
+  if (p.status === 'failed') return 'The post didn’t go. Please contact us.'
+  return `Posting ${formatDelivery(p.deliver_at, p.time_zone)}`
+}
+
+function shelfTiles(rows: Row[], posts: Map<string, PostInfo>, now = Date.now()): Tile[] {
   const tiles: Tile[] = []
   for (const r of rows) {
     const title = r.stories?.[0]?.title || r.preview?.title || `${r.child_name}'s book`
     if (r.status === 'ready') {
-      tiles.push({ id: r.id, title, label: 'Ready · read or download', tone: 'bg-green-strong/15 text-green-strong', note: r.details?.dedication ? 'With a note on the first page' : '', href: `/read/${r.id}`, cover: 'ink' })
+      tiles.push({ id: r.id, title, label: 'Ready · read or download', tone: 'bg-green-strong/15 text-green-strong', note: r.flavour === 'post' ? postNote(posts.get(r.id)) : r.details?.dedication ? 'With a note on the first page' : '', href: `/read/${r.id}`, cover: 'ink' })
     } else if (r.status === 'paid' || r.status === 'generating') {
-      tiles.push({ id: r.id, title, label: 'Painting…', tone: 'bg-turmeric/30 text-ink', note: 'We’ll email you when it’s done', href: `/books/${r.id}/making`, cover: 'vermilion' })
+      tiles.push({ id: r.id, title, label: 'Painting…', tone: 'bg-turmeric/30 text-ink', note: r.flavour === 'post' ? postNote(posts.get(r.id)) : 'We’ll email you when it’s done', href: `/books/${r.id}/making`, cover: 'vermilion' })
     } else if (r.status === 'failed') {
       tiles.push({ id: r.id, title, label: 'Stopped · try again', tone: 'bg-vermilion-wash text-vermilion-strong', note: 'You won’t be charged again', href: `/books/${r.id}/making`, cover: 'vermilion' })
     } else {
@@ -60,13 +73,18 @@ export default async function MyBooksPage() {
   const admin = getAdminClient()
   const { data: rows } = await admin
     .from('orders')
-    .select('id, child_name, status, previewed_at, preview, gift, details, created_at, stories(title)')
+    .select('id, child_name, status, previewed_at, preview, gift, details, created_at, flavour, stories(title)')
     .eq('user_id', user.id)
     .eq('book_type', 'storybook')
     .in('status', STATUS)
     .order('created_at', { ascending: false })
 
-  const tiles = shelfTiles((rows ?? []) as Row[])
+  const postIds = ((rows ?? []) as Row[]).filter((r) => r.flavour === 'post').map((r) => r.id)
+  const { data: postRows } = postIds.length
+    ? await admin.from('post_deliveries').select('order_id, status, deliver_at, time_zone').in('order_id', postIds)
+    : { data: [] }
+  const posts = new Map(((postRows ?? []) as PostInfo[]).map((p) => [p.order_id, p]))
+  const tiles = shelfTiles((rows ?? []) as Row[], posts)
   const books = tiles.filter((t) => t.cover !== 'paper').length
   const previews = tiles.length - books
 

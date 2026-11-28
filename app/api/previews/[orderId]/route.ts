@@ -6,6 +6,7 @@ import { verifyPreviewLink } from '@/lib/server/preview-link'
 import { formatPrice } from '@/lib/pricing'
 import { resolvePageCount } from '@/lib/story-prompts'
 import { HELPER_PAGES, familyWords } from '@/lib/helpers'
+import { postSummary } from '@/lib/server/posts'
 import { PREVIEW_PAGES, previewExpiresAt, type PreviewProgress } from '@/lib/generation/preview'
 import type { OrderPreview } from '@/lib/server/orders'
 
@@ -58,9 +59,17 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     // Helper books: the family's words to point out, and the chart that comes with it.
     helper: order.flavour === 'helper',
     familyWords: order.flavour === 'helper' && order.details?.helper ? familyWords(order.details.helper) : [],
+    // StoryGennie Post: when and where it goes. The recipient only for the owner.
+    post: order.flavour === 'post' ? await publicPost(order.id, isOwner) : null,
   })
 }
 
 function notFound() {
   return NextResponse.json({ error: 'Not found' }, { status: 404 })
+}
+
+async function publicPost(orderId: string, isOwner: boolean) {
+  const p = await postSummary(orderId)
+  if (!p) return null
+  return { toName: p.toName, fromName: p.fromName, when: p.when, recipient: isOwner ? p.recipient : null }
 }

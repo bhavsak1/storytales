@@ -98,6 +98,7 @@ export function HelperAsk({ topic, priceLabel }: { topic: PublicTopic; priceLabe
       place: stored?.place ?? 'the floating islands',
       lang: stored?.lang ?? 'en',
       helper,
+      post: null,
     }
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))

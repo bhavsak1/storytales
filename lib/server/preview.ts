@@ -1,7 +1,6 @@
 import { getAdminClient } from './admin'
 import { parseOrderInput } from './order-input'
 import type { OrderPreview } from './orders'
-import type { HelperAnswers } from '@/lib/helpers'
 
 /** Saves a free preview as a `previewed` order, so checkout can reuse it. */
 export async function savePreviewOrder(
@@ -26,16 +25,31 @@ export async function savePreviewOrder(
   return data.id as string
 }
 
+/** What a flavour adds to the draft order (Helper answers, Post occasion…). */
+export interface FlavourFields {
+  flavour: 'helper' | 'post'
+  topic_slug: string
+  theme?: string
+  interests?: string
+  details?: Record<string, unknown>
+}
+
 /** Creates the draft order a storybook preview is painted into. */
 export async function createDraftOrder(
   body: Record<string, unknown>,
   userId: string,
   userEmail: string | undefined,
-  helper: HelperAnswers | null = null
+  extra: FlavourFields | null = null
 ): Promise<string | null> {
   const input = await parseOrderInput({ ...body, bookType: 'storybook' }, userId, userEmail)
-  const flavour = helper
-    ? { flavour: 'helper', topic_slug: helper.topic, details: { ...input.details, helper }, interests: input.interests || helper.topic }
+  const flavour = extra
+    ? {
+        flavour: extra.flavour,
+        topic_slug: extra.topic_slug,
+        theme: extra.theme ?? input.theme,
+        interests: extra.interests || input.interests || extra.topic_slug,
+        details: { ...input.details, ...extra.details },
+      }
     : {}
   const { data, error } = await getAdminClient()
     .from('orders')

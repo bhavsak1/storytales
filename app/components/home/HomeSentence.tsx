@@ -56,7 +56,7 @@ export function HomeSentence({ priceLabel }: { priceLabel: string | null }) {
   const [picker, setPicker] = useState<Picker>('loves')
   const [hint, setHint] = useState('')
   // The home sentence always makes a storybook, never a Helper book.
-  const draft: Draft = { ...(edits ?? stored ?? EMPTY_DRAFT), lang, helper: null }
+  const draft: Draft = { ...(edits ?? stored ?? EMPTY_DRAFT), lang, helper: null, post: null }
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pending = useRef<Draft | null>(null)
 

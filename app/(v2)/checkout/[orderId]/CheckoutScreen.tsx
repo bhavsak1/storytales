@@ -11,7 +11,13 @@ import { supabase } from '@/lib/supabase'
 // or an emailed code), may add a friend's code or mark it as a gift, then
 // pays with Razorpay. Signing in moves the guest's preview to the account.
 
-type Preview = { childName: string; title: string; pages: unknown[]; morePages: number }
+type Preview = {
+  childName: string
+  title: string
+  pages: unknown[]
+  morePages: number
+  post?: { toName: string; fromName: string; when: string; recipient: string | null } | null
+}
 type Quote = {
   codeDiscount: number
   credit: number
@@ -212,6 +218,16 @@ export function CheckoutScreen({ orderId }: { orderId: string }) {
               {preview.title} · {totalPages} pages · English
             </p>
           </div>
+
+          {preview.post && (
+            <div data-testid="postmark" className="border-2 border-dashed border-vermilion-strong rounded-[4px] p-3 text-[15px] flex flex-col gap-1">
+              <p className="m-0 font-bold">Posted on {preview.post.when}</p>
+              <p className="m-0">
+                From {preview.post.fromName}
+                {preview.post.recipient ? <> to <strong>{preview.post.recipient}</strong></> : null}. Edit anything until it&apos;s posted.
+              </p>
+            </div>
+          )}
 
           <dl className="m-0 flex flex-col gap-1.5 border-b border-dashed border-rule pb-4">
             <div className="flex justify-between items-baseline">

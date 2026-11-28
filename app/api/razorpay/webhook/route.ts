@@ -4,6 +4,7 @@ import { getOrderByRazorpayId, markPaid } from '@/lib/server/orders'
 import { validWebhookSignature } from '@/lib/server/razorpay'
 import { enqueueBookGeneration } from '@/lib/jobs/queue'
 import { settleReferral } from '@/lib/server/referrals'
+import { schedulePost } from '@/lib/server/posts'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
     }
     if (await markPaid(order.id, payment.id)) {
       await settleReferral(order.id)
+      await schedulePost(order.id)
       await enqueueBookGeneration(order.id, order.attempts)
     }
     return NextResponse.json({ ok: true })
