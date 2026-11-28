@@ -37,6 +37,7 @@ export default function OrdersPage() {
       .from('orders')
       .select('*')
       .eq('user_id', userId)
+      .in('status', ['paid', 'generating', 'ready', 'failed'])
       .order('created_at', { ascending: false })
 
     if (ordersData) {
@@ -178,14 +179,16 @@ export default function OrdersPage() {
                       </div>
                     </div>
                     <div className={`text-xs font-bold px-3 py-1 rounded-full flex-shrink-0 ${
-                      order.status === 'complete'
+                      order.status === 'ready'
                         ? 'bg-green-100 text-green-700'
-                        : order.status === 'generating'
+                        : order.status === 'generating' || order.status === 'paid'
                         ? 'bg-amber-100 text-amber-700'
                         : 'bg-gray-100 text-gray-600'
                     }`}>
-                      {order.status === 'complete' ? '✅ Complete' :
-                       order.status === 'generating' ? '⏳ Generating' : '🕐 Pending'}
+                      {order.status === 'ready' ? '✅ Ready' :
+                       order.status === 'generating' || order.status === 'paid' ? '⏳ Making your book' :
+                       order.status === 'failed' ? '⚠️ Needs a retry' :
+                       order.status === 'previewed' ? '👀 Preview' : '🕐 Not paid'}
                     </div>
                   </div>
 

@@ -1,0 +1,26 @@
+import { getAdminClient } from './admin'
+import { parseOrderInput } from './order-input'
+import type { OrderPreview } from './orders'
+
+/** Saves a free preview as a `previewed` order, so checkout can reuse it. */
+export async function savePreviewOrder(
+  body: Record<string, unknown>,
+  userId: string,
+  userEmail: string | undefined,
+  preview: OrderPreview
+): Promise<string | null> {
+  const input = parseOrderInput(body, userId, userEmail)
+  const { data, error } = await getAdminClient()
+    .from('orders')
+    .insert({
+      ...input,
+      status: 'previewed',
+      previewed_at: new Date().toISOString(),
+      payment_status: 'pending',
+      preview,
+    })
+    .select('id')
+    .single()
+  if (error || !data) return null
+  return data.id as string
+}

@@ -10,6 +10,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 120_000,
   retries: process.env.CI ? 1 : 0,
+  // One worker: tests share the seeded parents and daily rate-limit counters.
+  workers: 1,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:3000',

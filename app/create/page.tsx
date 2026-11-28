@@ -9,6 +9,7 @@ import Link from 'next/link'
 import PaymentScript from '@/app/components/PaymentScript'
 import { STORY_PLANS, getActivePlan } from '@/lib/pricing'
 import { trackEvent } from '@/lib/analytics'
+import { useBookStatus, retryBook } from '@/app/components/useBookStatus'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -105,6 +106,18 @@ const [previewLoading, setPreviewLoading] = useState(false)
 const [paymentLoading, setPaymentLoading] = useState(false)
 const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
 
+useBookStatus<StoryPage>(
+  savedOrderId,
+  status === 'generating',
+  (book) => {
+    trackEvent('story_generation_complete', { theme: formData.theme, age_group: formData.age })
+    setStory(book.story)
+    setIllustrations(book.illustrations as string[])
+    setStatus('complete')
+  },
+  () => setStatus('failed')
+)
+
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
@@ -191,11 +204,15 @@ const removePhoto = () => {
           gender: formData.gender,
           interests: formData.interests.join(', '),
           theme: formData.theme,
+          storyLength: formData.storyLength,
+          dedication: formData.dedication,
+          email: formData.email,
           photoPath,
         }),
       })
       const data = await response.json()
       if (data.success) {
+        setSavedOrderId(data.orderId || null)
         setPreviewData({ title: data.title, pages: data.pages, illustrations: data.illustrations || [] })
         setStep(3.5)
       } else {
@@ -216,6 +233,7 @@ const removePhoto = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          orderId: savedOrderId,
           childName: formData.childName,
           age: formData.age,
           gender: formData.gender,
@@ -261,13 +279,8 @@ const removePhoto = () => {
             })
             const verifyData = await verifyRes.json()
             if (verifyData.success) {
-              trackEvent('story_generation_complete', {
-                theme: formData.theme,
-                age_group: formData.age,
-              })
-              setStatus('complete')
-              setStory(verifyData.story)
-              setIllustrations(verifyData.illustrations || [])
+              // The server makes the book now; useBookStatus shows progress.
+              setSavedOrderId(verifyData.orderId)
             } else {
               setStatus('error')
             }
@@ -882,6 +895,28 @@ const removePhoto = () => {
     gender={formData.gender}
   />
 )}
+            {status === 'generating' && (
+              <div className="text-center">
+                <p className="text-amber-700 text-sm mt-6 max-w-sm mx-auto" data-testid="safe-to-close">
+                  Payment received. It is safe to close this page: we will email you when the book is ready, and it will be in My books.
+                </p>
+              </div>
+            )}
+
+            {status === 'failed' && savedOrderId && (
+              <div className="text-center py-16" data-testid="generation-failed">
+                <div className="text-5xl mb-4">🛠️</div>
+                <h2 className="fredoka text-2xl text-amber-900 mb-3">We hit a snag making the book</h2>
+                <p className="text-amber-700 mb-6">Your payment is safe. Press the button to try again; nothing is charged twice.</p>
+                <button
+                  onClick={async () => { if (await retryBook(savedOrderId)) setStatus('generating') }}
+                  className="px-8 py-3 rounded-xl fredoka text-lg btn-secondary"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
 
             {status === 'complete' && story && (
   <PageFlipBook
@@ -1141,7 +1176,7 @@ const removePhoto = () => {
       </div>
 
       <p className="text-amber-400 text-xs mt-6 font-semibold">
-        Takes about 30-60 seconds · Please don&apos;t close this tab
+        Takes about a minute · You can close this tab, we will email you
       </p>
     </div>
   )

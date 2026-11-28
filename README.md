@@ -28,6 +28,8 @@ Razorpay for free local fakes in `lib/providers`:
 - Illustrations are placeholder images from `public/mock/`.
 - Emails go to an in-memory outbox: `GET /api/dev/outbox`.
 - Razorpay checkout "pays" instantly with a correctly signed test signature.
+- Background jobs (`book/generate`) run in the app process (`INNGEST_INLINE=1`)
+  so no Inngest dev server is needed. On Vercel they run in Inngest Cloud.
 
 Mock mode refuses to start on Vercel production. To call real services locally,
 remove `AI_MODE`/`NEXT_PUBLIC_AI_MODE` from `.env.local` and add real keys

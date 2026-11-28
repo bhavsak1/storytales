@@ -3,6 +3,7 @@ import { config } from '@/lib/config'
 import { NextResponse } from 'next/server'
 import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
 import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
+import { savePreviewOrder } from '@/lib/server/preview'
 import { isOwnPhotoPath } from '@/lib/server/storage'
 import { describeChildFromPhoto } from '@/lib/generation/learning-book'
 
@@ -30,13 +31,8 @@ export async function POST(request: Request) {
     if (!user) return unauthorized()
     if (!(await consumeLimit('preview', [`user:${user.id}`, `ip:${requestIp(request)}`]))) return tooMany()
 
-    const {
-      childName,
-      age,
-      interests,
-      mode,       // 'abc' | '123'
-      photoPath,
-    } = await request.json()
+    const body = await request.json()
+    const { childName, age, interests, mode, photoPath } = body
 
     // ── Extract child description from the private photo ───
     let characterDescription = `${childName} is a cheerful child with big bright eyes and a warm smile, wearing colorful clothes.`
@@ -102,8 +98,15 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
       (r: { data: { images: { url: string }[] } }) => r.data.images[0].url
     )
 
+    const orderId = await savePreviewOrder({ ...body, bookType: 'coloringbook' }, user.id, user.email, {
+      title: story.title,
+      pages: story.pages,
+      illustrations,
+    })
+
     return NextResponse.json({
       success: true,
+      orderId,
       title: story.title,
       pages: story.pages.slice(0, 2),
       illustrations,

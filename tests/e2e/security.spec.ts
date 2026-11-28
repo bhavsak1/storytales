@@ -9,7 +9,7 @@ async function paidOrderFor(email: string) {
   const { userId } = await signIn(email)
   const { data: order } = await db
     .from('orders')
-    .insert({ user_id: userId, child_name: 'Asha', child_age: '4-5 years', interests: 'kites', theme: 'sky', payment_status: 'paid', status: 'complete', amount: 5000 })
+    .insert({ user_id: userId, child_name: 'Asha', child_age: '4-5 years', interests: 'kites', theme: 'sky', payment_status: 'paid', status: 'ready', amount: 5000 })
     .select('id')
     .single()
   const { data: story } = await db
@@ -35,8 +35,10 @@ test('another parent cannot read my orders or stories', async ({ request }) => {
   expect(pdf.status()).toBe(404)
   const dl = await request.get(`/api/books/${mine.storyId}/pdf`, { headers: other.headers, maxRedirects: 0 })
   expect(dl.status()).toBe(404)
-  const gen = await request.post('/api/generate', { headers: other.headers, data: { orderId: mine.orderId } })
-  expect(gen.status()).toBe(404)
+  const retry = await request.post(`/api/orders/${mine.orderId}/retry`, { headers: other.headers })
+  expect(retry.status()).toBe(404)
+  const status = await request.get(`/api/orders/${mine.orderId}/status`, { headers: other.headers })
+  expect(status.status()).toBe(404)
 
   // The owner can see their own
   const me = await signIn(PARENT)
@@ -48,11 +50,11 @@ test('signed-in parents cannot write orders from the browser', async () => {
   const me = await signIn(PARENT)
   const { error } = await me.client
     .from('orders')
-    .insert({ user_id: me.userId, child_name: 'X', payment_status: 'paid', status: 'pending' })
+    .insert({ user_id: me.userId, child_name: 'X', payment_status: 'paid', status: 'paid' })
   expect(error).not.toBeNull()
 })
 
-test('generate refuses an unpaid order and signed-out callers', async ({ request }) => {
+test('retry refuses an unpaid order, and signed-out callers are refused', async ({ request }) => {
   const me = await signIn(PARENT)
   const order = await (
     await request.post('/api/create-order', {
@@ -60,10 +62,10 @@ test('generate refuses an unpaid order and signed-out callers', async ({ request
       data: { childName: 'Ravi', age: '4-5 years', interests: 'trains', theme: 'hills', email: 'parent@test.local' },
     })
   ).json()
-  const unpaid = await request.post('/api/generate', { headers: me.headers, data: { orderId: order.orderId } })
+  const unpaid = await request.post(`/api/orders/${order.orderId}/retry`, { headers: me.headers })
   expect(unpaid.status()).toBe(402)
 
-  for (const path of ['/api/generate', '/api/create-order', '/api/generate-preview', '/api/generate-pdf', '/api/verify-payment']) {
+  for (const path of [`/api/orders/${order.orderId}/retry`, '/api/create-order', '/api/generate-preview', '/api/generate-pdf', '/api/verify-payment']) {
     const res = await request.post(path, { data: { orderId: order.orderId } })
     expect(res.status(), path).toBe(401)
   }
@@ -125,7 +127,8 @@ test('a photo check stores the photo privately under the parent', async ({ reque
   expect(data.photoUrl).toContain('/storage/v1/object/sign/child-photos/')
 })
 
-test('test routes are gone', async ({ request }) => {
+test('test and unpaid generation routes are gone', async ({ request }) => {
+  expect((await request.post('/api/generate', { data: {} })).status()).toBe(404)
   expect((await request.get('/api/test-story')).status()).toBe(404)
   expect((await request.get('/api/test-image')).status()).toBe(404)
 })

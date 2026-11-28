@@ -16,6 +16,10 @@ NEXT_PUBLIC_AI_MODE=mock
 RAZORPAY_KEY_SECRET=mock_secret
 NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_mock
 INNGEST_DEV=1
+# Run book/generate in-process (no Inngest dev server needed). Never in production.
+INNGEST_INLINE=1
+RAZORPAY_WEBHOOK_SECRET=mock_webhook_secret
+OWNER_ALERT_EMAIL=owner@test.local
 EOF
 
 echo "Wrote .env.local (Supabase at ${API_URL}, AI_MODE=mock)"

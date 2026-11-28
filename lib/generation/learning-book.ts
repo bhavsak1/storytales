@@ -5,6 +5,8 @@ import { config } from '@/lib/config'
 import { getAdminClient } from '@/lib/server/admin'
 import { downloadChildPhoto } from '@/lib/server/storage'
 import type { OrderRow } from '@/lib/server/orders'
+import { getStoryForOrder } from '@/lib/server/books'
+import { continuationNote, keepPreviewPages } from './storybook'
 
 interface ColoringPage {
   page: number
@@ -52,8 +54,11 @@ Return only a single paragraph description, no JSON, no markdown. Use the name $
   }
 }
 
-export async function generateLearningBook(order: OrderRow) {
-  const admin = getAdminClient()
+/** Step 1: write the colouring book (or reuse a saved one). */
+export async function writeLearningBook(order: OrderRow): Promise<string> {
+  const existing = await getStoryForOrder(order.id)
+  if (existing) return existing.id
+
   const d = order.details || {}
   const childName = order.child_name
   const age = order.child_age
@@ -120,44 +125,65 @@ Each page must have: page, ${itemField}, word, text (1-2 sentences), scene (deta
       model: config.models.story,
       max_tokens: 8192,
       system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
+      messages: [{ role: 'user', content: userPrompt + continuationNote(order.preview) }],
     })
     const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
     const story = JSON.parse(rawText.replace(/```json/g, '').replace(/```/g, '').trim())
+    const pages = keepPreviewPages(story.pages as ColoringPage[], order.preview)
 
-    const { data: savedStory, error: storyError } = await admin
+    const { data, error } = await getAdminClient()
       .from('stories')
-      .insert({ order_id: order.id, title: story.title, pages_json: story.pages, status: 'complete' })
+      .insert({ order_id: order.id, title: order.preview?.title || story.title, pages_json: pages, character_seed: characterDescription, status: 'complete' })
       .select('id')
       .single()
-    if (storyError || !savedStory) throw new Error('Could not save story')
+    if (error || !data) throw new Error('Could not save story')
+    return data.id as string
+}
 
-    const fal = await getFal()
-    const imageResults = await Promise.all(
-      story.pages.map((page: ColoringPage) => {
-        const itemChar = isAbc ? page.letter : page.number
-        return fal.subscribe('fal-ai/flux/schnell', {
-          input: {
-            prompt: `Children's coloring book page, thick black outlines only, white background, no color fills, simple clean line art, printable style. ${characterDescription}. ${page.scene}. Large ${itemLabel} "${itemChar}" visible in the scene, drawn in bold outline style. No shading, no gray, no color. Clean black lines on pure white background.`,
-            image_size: 'portrait_4_3',
-            num_inference_steps: 4,
-          },
-        })
+/** Step 2: line-art pages that still need it (preview images reused). */
+export async function illustrateLearningBook(order: OrderRow, storyId: string): Promise<number> {
+  const admin = getAdminClient()
+  const { count } = await admin.from('illustrations').select('id', { count: 'exact', head: true }).eq('story_id', storyId)
+  if ((count ?? 0) > 0) return count ?? 0
+
+  const { data: story } = await admin.from('stories').select('pages_json, character_seed').eq('id', storyId).single()
+  const pages = (story?.pages_json ?? []) as ColoringPage[]
+  const isAbc = order.details?.mode !== '123'
+  const itemLabel = isAbc ? 'letter' : 'number'
+  const characterDescription =
+    story?.character_seed ||
+    `${order.child_name} is a cheerful child with big bright eyes and a warm smile, wearing colorful clothes.`
+  const previewImages = new Map(
+    (order.preview?.pages ?? []).map((p, i) => [p.page, order.preview?.illustrations?.[i] ?? null])
+  )
+
+  const fal = await getFal()
+  const urls = await Promise.all(
+    pages.map(async (page) => {
+      const reused = previewImages.get(page.page)
+      if (reused) return reused
+      const itemChar = isAbc ? page.letter : page.number
+      const r = await fal.subscribe('fal-ai/flux/schnell', {
+        input: {
+          prompt: `Children's coloring book page, thick black outlines only, white background, no color fills, simple clean line art, printable style. ${characterDescription}. ${page.scene}. Large ${itemLabel} "${itemChar}" visible in the scene, drawn in bold outline style. No shading, no gray, no color. Clean black lines on pure white background.`,
+          image_size: 'portrait_4_3',
+          num_inference_steps: 4,
+        },
       })
-    )
-    const illustrations: string[] = imageResults.map((r) => r.data.images[0].url)
+      return r.data.images[0].url
+    })
+  )
 
-    const { error: illError } = await admin.from('illustrations').insert(
-      illustrations.map((url, index) => ({
-        order_id: order.id,
-        story_id: savedStory.id,
-        page_number: index + 1,
-        image_url: url,
-        prompt_used: story.pages[index].scene,
-        status: 'complete',
-      }))
-    )
-    if (illError) throw new Error('Could not save illustrations')
-
-    return { storyId: savedStory.id as string, story, illustrations }
+  const { error } = await admin.from('illustrations').insert(
+    urls.map((url, index) => ({
+      order_id: order.id,
+      story_id: storyId,
+      page_number: pages[index].page,
+      image_url: url,
+      prompt_used: pages[index].scene,
+      status: 'complete',
+    }))
+  )
+  if (error) throw new Error('Could not save illustrations')
+  return urls.length
 }

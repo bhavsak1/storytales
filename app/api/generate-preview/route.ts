@@ -2,6 +2,7 @@ import { getAnthropic, getFal } from '@/lib/providers'
 import { config } from '@/lib/config'
 import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
 import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
+import { savePreviewOrder } from '@/lib/server/preview'
 import { isOwnPhotoPath, signedPhotoUrl } from '@/lib/server/storage'
 import { illustrationRequest } from '@/lib/generation/storybook'
 import { NextResponse } from 'next/server'
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
     if (!user) return unauthorized()
     if (!(await consumeLimit('preview', [`user:${user.id}`, `ip:${requestIp(request)}`]))) return tooMany()
 
-    const { childName, age, interests, theme, gender, photoPath } = await request.json()
+    const body = await request.json()
+    const { childName, age, interests, theme, gender, photoPath } = body
     const photoUrl = isOwnPhotoPath(user.id, photoPath) ? await signedPhotoUrl(photoPath) : null
 
     // ── Use the EXACT same prompt builder as full generation, just with 2 pages ──
@@ -110,8 +112,15 @@ export async function POST(request: Request) {
       return pageIndex !== -1 ? illustrationUrls[pageIndex] : null
     })
 
+    const orderId = await savePreviewOrder({ ...body, bookType: 'storybook' }, user.id, user.email, {
+      title: story.title,
+      pages: story.pages,
+      illustrations,
+    })
+
     return NextResponse.json({
       success: true,
+      orderId,
       title: story.title,
       pages: story.pages,
       illustrations,

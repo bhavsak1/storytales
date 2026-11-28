@@ -26,10 +26,22 @@ export interface OrderRow {
   razorpay_order_id: string | null
   payment_status: string
   details: OrderDetails
+  preview: OrderPreview | null
+  attempts: number
+  email_sent_at: string | null
+}
+
+export type OrderStatus = 'draft' | 'previewed' | 'paid' | 'generating' | 'ready' | 'failed'
+
+/** The free preview, saved so the paid book keeps the same pages 1–2. */
+export interface OrderPreview {
+  title: string
+  pages: { page: number; text: string; scene?: unknown }[]
+  illustrations: (string | null)[]
 }
 
 const COLUMNS =
-  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details'
+  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at'
 
 /** The order, only if it belongs to this user. */
 export async function getOwnOrder(userId: string, orderId: unknown): Promise<OrderRow | null> {
@@ -52,22 +64,37 @@ export async function getOrderByRazorpayId(razorpayOrderId: string): Promise<Ord
   return (data as OrderRow | null) ?? null
 }
 
+export async function getOrder(orderId: string): Promise<OrderRow | null> {
+  const { data } = await getAdminClient().from('orders').select(COLUMNS).eq('id', orderId).maybeSingle()
+  return (data as OrderRow | null) ?? null
+}
+
 /**
- * Moves a paid order to `generating` exactly once. Returns false if the order
- * is not paid, or is already generating or complete (so a double click or a
- * repeated request can't pay for generation twice).
+ * Moves an order from one of `from` to `to` and stamps `<to>_at`. Only one
+ * caller can win a given transition, so it is safe against double clicks,
+ * repeated webhooks and job retries. Returns true if this call moved it.
  */
-export async function claimForGeneration(orderId: string): Promise<boolean> {
+export async function transition(
+  orderId: string,
+  from: OrderStatus[],
+  to: OrderStatus,
+  extra: Record<string, unknown> = {}
+): Promise<boolean> {
   const { data } = await getAdminClient()
     .from('orders')
-    .update({ status: 'generating' })
+    .update({ status: to, [`${to}_at`]: new Date().toISOString(), ...extra })
     .eq('id', orderId)
-    .eq('payment_status', 'paid')
-    .not('status', 'in', '(generating,complete)')
+    .in('status', from)
     .select('id')
   return (data?.length ?? 0) === 1
 }
 
-export async function setOrderStatus(orderId: string, status: string): Promise<void> {
-  await getAdminClient().from('orders').update({ status }).eq('id', orderId)
+/** Marks a draft/previewed order paid. True only for the call that did it. */
+export function markPaid(orderId: string, paymentId: string): Promise<boolean> {
+  return transition(orderId, ['draft', 'previewed'], 'paid', { payment_status: 'paid', payment_id: paymentId })
+}
+
+/** Paid → generating, exactly once per attempt. */
+export function claimForGeneration(orderId: string): Promise<boolean> {
+  return transition(orderId, ['paid'], 'generating')
 }

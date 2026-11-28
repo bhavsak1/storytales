@@ -1,69 +1,57 @@
 import { NextResponse } from 'next/server'
 import { getRazorpay } from '@/lib/providers'
-import { COLORBOOK_PLAN, getActivePlan } from '@/lib/pricing'
 import { getAdminClient } from '@/lib/server/admin'
 import { getRequestUser, unauthorized } from '@/lib/server/auth'
-import { isOwnPhotoPath } from '@/lib/server/storage'
+import { parseOrderInput } from '@/lib/server/order-input'
+import { getOwnOrder } from '@/lib/server/orders'
 
-const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-
+// Creates the Razorpay order for a draft or previewed order. Pass the
+// `orderId` from the preview so the paid book reuses the preview pages.
 export async function POST(request: Request) {
   try {
     const user = await getRequestUser(request)
     if (!user) return unauthorized()
 
     const body = await request.json()
-    const bookType = body.bookType === 'coloringbook' ? 'coloringbook' : 'storybook'
-    const childName = str(body.childName, 60)
-    if (!childName) return NextResponse.json({ error: 'Child name is required.' }, { status: 400 })
-
-    // The price always comes from the server, never from the browser.
-    const amountPaise = bookType === 'coloringbook' ? COLORBOOK_PLAN.amountPaise : getActivePlan().amountPaise
-    const mode = body.mode === '123' ? '123' : 'abc'
+    const input = parseOrderInput(body, user.id, user.email)
+    if (!input.child_name) return NextResponse.json({ error: 'Child name is required.' }, { status: 400 })
 
     const admin = getAdminClient()
-    const { data: order, error: orderError } = await admin
-      .from('orders')
-      .insert({
-        user_id: user.id,
-        child_name: childName,
-        child_age: str(body.age, 40),
-        interests: str(body.interests, 300),
-        theme: bookType === 'coloringbook' ? (mode === 'abc' ? 'ABC Adventure' : '123 World') : str(body.theme, 200),
-        delivery_type: 'digital',
-        book_type: bookType,
-        status: 'pending',
-        amount: amountPaise,
-        payment_status: 'pending',
-        details: {
-          gender: str(body.gender, 40),
-          storyLength: str(body.storyLength, 10),
-          dedication: str(body.dedication, 500),
-          email: str(body.email, 200) || user.email || '',
-          photoPath: isOwnPhotoPath(user.id, body.photoPath) ? body.photoPath : null,
-          ...(bookType === 'coloringbook' ? { mode, pageCount: Number(body.pageCount) || 26 } : {}),
-        },
-      })
-      .select('id')
-      .single()
-
-    if (orderError || !order) {
-      console.error('Order creation failed:', orderError?.code)
-      return NextResponse.json({ error: 'Could not create the order.' }, { status: 500 })
+    let orderId: string
+    const existing = body.orderId ? await getOwnOrder(user.id, body.orderId) : null
+    if (existing) {
+      if (!['draft', 'previewed'].includes(existing.status)) {
+        return NextResponse.json({ error: 'This order is already paid.' }, { status: 409 })
+      }
+      // Keep the previewed story inputs; take the checkout fields from the form.
+      const { error } = await admin
+        .from('orders')
+        .update({ amount: input.amount, details: { ...existing.details, ...input.details, photoPath: existing.details.photoPath ?? input.details.photoPath } })
+        .eq('id', existing.id)
+      if (error) throw new Error('update failed')
+      orderId = existing.id
+    } else {
+      const { data, error } = await admin
+        .from('orders')
+        .insert({ ...input, status: 'draft', payment_status: 'pending' })
+        .select('id')
+        .single()
+      if (error || !data) throw new Error('insert failed')
+      orderId = data.id
     }
 
+    const { data: order } = await admin.from('orders').select('amount').eq('id', orderId).single()
     const razorpayOrder = await getRazorpay().orders.create({
-      amount: amountPaise,
+      amount: order!.amount,
       currency: 'INR',
-      receipt: `SG-${String(order.id).substring(0, 36)}`,
-      notes: { orderId: String(order.id) },
+      receipt: `SG-${orderId.substring(0, 36)}`,
+      notes: { orderId },
     })
-
-    await admin.from('orders').update({ razorpay_order_id: razorpayOrder.id }).eq('id', order.id)
+    await admin.from('orders').update({ razorpay_order_id: razorpayOrder.id }).eq('id', orderId)
 
     return NextResponse.json({
       success: true,
-      orderId: order.id,
+      orderId,
       razorpayOrderId: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
