@@ -1,5 +1,6 @@
 import dns from 'dns';
 import { promisify } from 'util';
+import { isMockMode, mockAssetOrigin } from './config';
 
 const lookupAsync = promisify(dns.lookup);
 
@@ -9,6 +10,11 @@ export async function validateExternalUrl(urlString: string): Promise<string> {
     url = new URL(urlString);
   } catch {
     throw new Error('Invalid URL format');
+  }
+
+  // Local mock mode: illustrations are served by the app itself.
+  if (isMockMode() && url.origin === mockAssetOrigin()) {
+    return url.toString();
   }
 
   // 1. Enforce HTTPS only

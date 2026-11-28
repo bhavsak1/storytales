@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import Link from 'next/link'
-import Script from 'next/script'
+import PaymentScript from '@/app/components/PaymentScript'
 import { STORY_PLANS, getActivePlan } from '@/lib/pricing'
 import { trackEvent } from '@/lib/analytics'
 
@@ -354,7 +354,7 @@ const removePhoto = () => {
   return (
     <main className="min-h-screen bg-amber-50" style={{ fontFamily: "'Nunito', sans-serif" }}>
       {/* Razorpay checkout script */}
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload" />
+      <PaymentScript />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
         .fredoka { font-family: 'Fredoka One', cursive; }

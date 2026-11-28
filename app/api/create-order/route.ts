@@ -1,12 +1,9 @@
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import Razorpay from 'razorpay'
+import { getRazorpay } from '@/lib/providers'
 import { getActivePlan } from '@/lib/pricing'
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID!,
-  key_secret: process.env.RAZORPAY_KEY_SECRET!,
-})
+const razorpay = getRazorpay()
 
 export async function POST(request: Request) {
   try {

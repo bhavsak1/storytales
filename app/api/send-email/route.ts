@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
-import { Resend } from 'resend'
+import { getEmail } from '@/lib/providers'
 
 export const dynamic = 'force-dynamic'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+const resend = getEmail()
 
 export async function POST(request: Request) {
   try {

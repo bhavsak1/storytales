@@ -1,0 +1,25 @@
+import { defineConfig, devices } from '@playwright/test'
+import { loadEnvConfig } from '@next/env'
+
+// Same .env.local the app uses (written by `npm run env:local`).
+loadEnvConfig(process.cwd())
+
+// End-to-end tests run against the local Supabase stack with AI_MODE=mock,
+// so they never touch production or spend AI credits.
+export default defineConfig({
+  testDir: 'tests/e2e',
+  timeout: 120_000,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: { baseURL: 'http://localhost:3000', trace: 'retain-on-failure' },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /smoke/ },
+  ],
+  webServer: {
+    command: 'npm run dev',
+    url: 'http://localhost:3000',
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  },
+})

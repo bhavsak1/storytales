@@ -1,15 +1,14 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { getAnthropic, getFal } from '@/lib/providers'
+import { config } from '@/lib/config'
 import { NextResponse } from 'next/server'
-import { fal } from '@fal-ai/client'
 import { supabase } from '@/lib/supabase'
 import { validateExternalUrl } from '@/lib/security'
 
 
 export const dynamic = 'force-dynamic'
 
-fal.config({ credentials: process.env.FAL_KEY })
 
-const anthropic = new Anthropic()
+const anthropic = getAnthropic()
 
 export async function POST(request: Request) {
   try {
@@ -28,7 +27,7 @@ export async function POST(request: Request) {
     // Step 1: Validate with Claude Vision
     console.log('Validating photo with Claude Vision...')
     const validation = await anthropic.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: config.models.story,
       max_tokens: 500,
       messages: [{
         role: 'user',
@@ -112,6 +111,7 @@ export async function POST(request: Request) {
     }
 
     // Step 2: Upload photo to fal.ai storage
+    const fal = await getFal()
     console.log('Uploading photo to fal.ai...')
     const photoFile = new File([photoBuffer], photo.name, { type: photo.type })
     const photoUrl = await fal.storage.upload(photoFile)

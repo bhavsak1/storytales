@@ -1,4 +1,5 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { getAnthropic, getFal } from '@/lib/providers'
+import { config } from '@/lib/config'
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import {
@@ -13,7 +14,7 @@ import {
 // Main API handler
 // ─────────────────────────────────────────────
 
-const anthropic = new Anthropic()
+const anthropic = getAnthropic()
 
 export async function POST(request: Request) {
   try {
@@ -86,7 +87,7 @@ export async function POST(request: Request) {
 
     // ── Step 3: Generate story with Claude ───
     const message = await anthropic.messages.create({
-      model: 'claude-sonnet-4-5',
+      model: config.models.story,
       max_tokens: 8192,
       system: systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
@@ -121,8 +122,7 @@ export async function POST(request: Request) {
     console.log('Story saved:', savedStory.id)
 
     // ── Step 5: Generate illustrations ───────
-    const { fal } = await import('@fal-ai/client')
-    fal.config({ credentials: process.env.FAL_KEY })
+    const fal = await getFal()
 
     // Filter to only pages that need an illustration
     const illustratedPages = getIllustratedPages(age, pageCount)
