@@ -1,73 +1,65 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
 import { getRazorpay } from '@/lib/providers'
-import { getActivePlan } from '@/lib/pricing'
+import { COLORBOOK_PLAN, getActivePlan } from '@/lib/pricing'
+import { getAdminClient } from '@/lib/server/admin'
+import { getRequestUser, unauthorized } from '@/lib/server/auth'
+import { isOwnPhotoPath } from '@/lib/server/storage'
 
-const razorpay = getRazorpay()
+const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 export async function POST(request: Request) {
   try {
-    const {
-      childName,
-      age,
-      gender,
-      interests,
-      theme,
-      storyLength,
-      deliveryType,
-      dedication,
-      userId,
-      photoUrl,
-      email,
-    } = await request.json()
+    const user = await getRequestUser(request)
+    if (!user) return unauthorized()
 
-    const activePlan = getActivePlan()
+    const body = await request.json()
+    const bookType = body.bookType === 'coloringbook' ? 'coloringbook' : 'storybook'
+    const childName = str(body.childName, 60)
+    if (!childName) return NextResponse.json({ error: 'Child name is required.' }, { status: 400 })
 
-    // ── Step 1: Save a "pending" order to Supabase ──
-    const { data: order, error: orderError } = await supabase
+    // The price always comes from the server, never from the browser.
+    const amountPaise = bookType === 'coloringbook' ? COLORBOOK_PLAN.amountPaise : getActivePlan().amountPaise
+    const mode = body.mode === '123' ? '123' : 'abc'
+
+    const admin = getAdminClient()
+    const { data: order, error: orderError } = await admin
       .from('orders')
       .insert({
+        user_id: user.id,
         child_name: childName,
-        child_age: age,
-        interests: interests,
-        theme: theme,
+        child_age: str(body.age, 40),
+        interests: str(body.interests, 300),
+        theme: bookType === 'coloringbook' ? (mode === 'abc' ? 'ABC Adventure' : '123 World') : str(body.theme, 200),
+        delivery_type: 'digital',
+        book_type: bookType,
         status: 'pending',
-        user_id: userId,
-        amount: activePlan.amountPaise, // from shared pricing config
+        amount: amountPaise,
         payment_status: 'pending',
+        details: {
+          gender: str(body.gender, 40),
+          storyLength: str(body.storyLength, 10),
+          dedication: str(body.dedication, 500),
+          email: str(body.email, 200) || user.email || '',
+          photoPath: isOwnPhotoPath(user.id, body.photoPath) ? body.photoPath : null,
+          ...(bookType === 'coloringbook' ? { mode, pageCount: Number(body.pageCount) || 26 } : {}),
+        },
       })
-      .select()
+      .select('id')
       .single()
 
-    if (orderError) {
-      console.log('Order creation error:', orderError)
-      return NextResponse.json({ error: orderError.message }, { status: 500 })
+    if (orderError || !order) {
+      console.error('Order creation failed:', orderError?.code)
+      return NextResponse.json({ error: 'Could not create the order.' }, { status: 500 })
     }
 
-    console.log('Pending order created:', order.id)
-
-    // ── Step 2: Create a Razorpay order ──
-    const receiptId = `SG-${String(order.id).substring(0, 36)}`
-    console.log('Creating Razorpay order with receipt:', receiptId)
-
-    const razorpayOrder = await razorpay.orders.create({
-      amount: activePlan.amountPaise, // from shared pricing config
+    const razorpayOrder = await getRazorpay().orders.create({
+      amount: amountPaise,
       currency: 'INR',
-      receipt: receiptId,
-      notes: {
-        orderId: String(order.id),
-        childName: String(childName),
-        userId: String(userId),
-      },
+      receipt: `SG-${String(order.id).substring(0, 36)}`,
+      notes: { orderId: String(order.id) },
     })
 
-    console.log('Razorpay order created:', razorpayOrder.id)
-
-    // ── Step 3: Save Razorpay order ID to Supabase ──
-    await supabase
-      .from('orders')
-      .update({ razorpay_order_id: razorpayOrder.id })
-      .eq('id', order.id)
+    await admin.from('orders').update({ razorpay_order_id: razorpayOrder.id }).eq('id', order.id)
 
     return NextResponse.json({
       success: true,
@@ -76,23 +68,9 @@ export async function POST(request: Request) {
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-      // Pass back form data so verify-payment can use it for generation
-      formData: {
-        childName,
-        age,
-        gender,
-        interests,
-        theme,
-        storyLength,
-        deliveryType,
-        dedication,
-        userId,
-        photoUrl,
-        email,
-      },
     })
   } catch (error) {
-    console.log('Create order error:', error)
-    return NextResponse.json({ error: String(error) }, { status: 500 })
+    console.error('Create order failed:', error instanceof Error ? error.message : 'unknown')
+    return NextResponse.json({ error: 'Could not create the order.' }, { status: 500 })
   }
 }

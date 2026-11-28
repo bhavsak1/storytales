@@ -1,5 +1,9 @@
 import { getAnthropic, getFal } from '@/lib/providers'
 import { config } from '@/lib/config'
+import { getRequestUser, requestIp, unauthorized } from '@/lib/server/auth'
+import { consumeLimit, tooMany } from '@/lib/server/rate-limit'
+import { isOwnPhotoPath, signedPhotoUrl } from '@/lib/server/storage'
+import { illustrationRequest } from '@/lib/generation/storybook'
 import { NextResponse } from 'next/server'
 import {
   StoryPage,
@@ -7,14 +11,15 @@ import {
   buildPrompt,
 } from '@/lib/story-prompts'
 
-const anthropic = getAnthropic()
 
 export async function POST(request: Request) {
   try {
-    const { childName, age, interests, theme, gender, photoUrl } = await request.json()
+    const user = await getRequestUser(request)
+    if (!user) return unauthorized()
+    if (!(await consumeLimit('preview', [`user:${user.id}`, `ip:${requestIp(request)}`]))) return tooMany()
 
-    console.log('=== Generate Story Preview (2 pages) ===')
-    console.log('Child:', childName, '| Age:', age, '| Theme:', theme)
+    const { childName, age, interests, theme, gender, photoPath } = await request.json()
+    const photoUrl = isOwnPhotoPath(user.id, photoPath) ? await signedPhotoUrl(photoPath) : null
 
     // ── Use the EXACT same prompt builder as full generation, just with 2 pages ──
     const { systemPrompt, userPrompt } = buildPrompt({
@@ -27,7 +32,7 @@ export async function POST(request: Request) {
     })
 
     // ── Generate story with Claude (same model as full generation) ──
-    const message = await anthropic.messages.create({
+    const message = await getAnthropic().messages.create({
       model: config.models.story,
       max_tokens: 4096,
       system: systemPrompt,
@@ -42,7 +47,6 @@ export async function POST(request: Request) {
     try {
       story = JSON.parse(cleaned)
     } catch {
-      console.log('JSON parse failed, attempting to repair truncated response...')
       // Try to close the JSON structure if it was truncated
       let repaired = cleaned
       // Count open/close braces and brackets to close any unclosed ones
@@ -75,13 +79,10 @@ export async function POST(request: Request) {
 
       try {
         story = JSON.parse(repaired)
-        console.log('Successfully repaired truncated JSON')
       } catch (e2) {
-        console.log('JSON repair also failed:', e2)
         throw new Error('Could not parse story response. Please try again.')
       }
     }
-    console.log('Preview story parsed:', story.title, '— pages:', story.pages.length)
 
     // ── Generate illustrations (same approach as full generation) ──
     const fal = await getFal()
@@ -91,37 +92,9 @@ export async function POST(request: Request) {
       return sceneDesc !== null
     })
 
-    console.log(`Illustrating ${pagesToIllustrate.length} preview pages`)
-
     const imagePromises = pagesToIllustrate.map((page: StoryPage) => {
-      const sceneDesc = extractSceneDescription(page.scene) ?? ''
-      return fal.subscribe(
-        photoUrl ? 'wan/v2.6/image-to-image' : 'fal-ai/flux/schnell',
-        {
-          input: photoUrl
-            ? {
-                prompt: `Children's storybook illustration, Traditional hand-painted watercolor and loose-ink narrative illustration on textured paper. Featuring loose brushwork and soft, bleeding color edges. Soft, pen-and-ink or soft graphite outlines with variable weight. The entire image has a vignette composition with rough, bleeding watercolor wash edges against a textured white paper background. Special attention to the bleeding edges where the color fields meet, making sure they look natural and not contained. No clean vector lines or tight boundaries.
-                Main character: ${sceneDesc}.
-                The child must look exactly like the reference avatar.
-                Keep face, hair color, eye color and skin tone identical to avatar.
-                Set in India with warm Indian cultural elements.
-                Whimsical, cozy, professional children's book quality.
-                No text, no borders.`,
-                image_urls: [photoUrl],
-                negative_prompt:
-                  'inconsistent character, different face, text, watermark',
-                num_images: 1,
-              }
-            : {
-                prompt: `Children's storybook illustration, watercolor style,
-                soft warm lighting, pastel colors. ${sceneDesc}.
-                Set in India with warm Indian cultural elements.
-                Whimsical, cozy, professional children's book quality.`,
-                image_size: 'landscape_4_3',
-                num_inference_steps: 4,
-              },
-        }
-      )
+      const req = illustrationRequest(extractSceneDescription(page.scene) ?? '', photoUrl)
+      return fal.subscribe(req.model, req.opts)
     })
 
     const imageResults = await Promise.all(imagePromises)
@@ -137,8 +110,6 @@ export async function POST(request: Request) {
       return pageIndex !== -1 ? illustrationUrls[pageIndex] : null
     })
 
-    console.log('Preview illustrations generated:', illustrationUrls.length)
-
     return NextResponse.json({
       success: true,
       title: story.title,
@@ -146,7 +117,7 @@ export async function POST(request: Request) {
       illustrations,
     })
   } catch (error) {
-    console.log('Preview generation error:', error)
-    return NextResponse.json({ error: String(error) }, { status: 500 })
+    console.error('Preview failed:', error instanceof Error ? error.message : 'unknown')
+    return NextResponse.json({ error: 'Could not make the preview. Please try again.' }, { status: 500 })
   }
 }

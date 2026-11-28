@@ -1,9 +1,8 @@
-import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
+// Builds the colouring / learning book PDF (jsPDF). Moved out of
+// /api/generate-coloring-pdf in S2 so it only renders content from the database.
+import { fetchImageAsBase64 } from './images'
 
-export const dynamic = 'force-dynamic'
-
-interface ColoringPage {
+export interface ColoringPdfPage {
   page: number
   letter?: string
   number?: string
@@ -12,22 +11,17 @@ interface ColoringPage {
   scene: string
 }
 
-async function fetchImageAsBase64(url: string): Promise<string> {
-  try {
-    const response = await fetch(url)
-    const buffer = await response.arrayBuffer()
-    const base64 = Buffer.from(buffer).toString('base64')
-    const contentType = response.headers.get('content-type') || 'image/jpeg'
-    return `data:${contentType};base64,${base64}`
-  } catch {
-    return ''
-  }
+export interface ColoringPdfInput {
+  title: string
+  pages: ColoringPdfPage[]
+  illustrations: (string | null)[]
+  childName: string
+  dedication: string
+  mode: 'abc' | '123'
 }
 
-export async function POST(request: Request) {
-  try {
-    const { title, pages, illustrations, childName, dedication, orderId, mode } = await request.json()
-
+export async function renderColoringPdf(input: ColoringPdfInput): Promise<Buffer> {
+  const { title, pages, illustrations, childName, dedication, mode } = input
     const { jsPDF } = await import('jspdf')
     const doc = new jsPDF({
       orientation: 'portrait',
@@ -104,7 +98,7 @@ export async function POST(request: Request) {
     }
 
     // ── CONTENT PAGES ──
-    for (const page of pages as ColoringPage[]) {
+    for (const page of pages as ColoringPdfPage[]) {
       doc.addPage()
       doc.setFillColor(255, 255, 255)
       doc.rect(0, 0, pageWidth, pageHeight, 'F')
@@ -199,45 +193,5 @@ export async function POST(request: Request) {
     doc.setTextColor(150, 150, 150)
     doc.text('storygennie.com', pageWidth / 2, pageHeight / 2 + 20, { align: 'center' })
 
-    // ── SAVE TO SUPABASE ──
-    const pdfBuffer = Buffer.from(doc.output('arraybuffer'))
-    const fileName = `coloring-${orderId || Date.now()}.pdf`
-
-    const { error: uploadError } = await supabase.storage
-      .from('storybooks')
-      .upload(fileName, pdfBuffer, {
-        contentType: 'application/pdf',
-        upsert: true,
-      })
-
-    if (uploadError) {
-      console.log('Upload error:', uploadError)
-      return new Response(pdfBuffer, {
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="coloring-${childName}.pdf"`,
-        },
-      })
-    }
-
-    const { data: urlData } = supabase.storage
-      .from('storybooks')
-      .getPublicUrl(fileName)
-
-    if (orderId) {
-      await supabase
-        .from('stories')
-        .update({ pdf_url: urlData.publicUrl })
-        .eq('order_id', orderId)
-    }
-
-    return NextResponse.json({
-      success: true,
-      pdfUrl: urlData.publicUrl,
-    })
-
-  } catch (error) {
-    console.log('Coloring PDF error:', error)
-    return NextResponse.json({ error: String(error) }, { status: 500 })
-  }
+  return Buffer.from(doc.output('arraybuffer'))
 }

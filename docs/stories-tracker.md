@@ -32,7 +32,7 @@
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
 | S1 | Local dev stack, test harness and CI | — | L | | Done |
-| S2 | Lock down data, storage and APIs | S1 | L | | Todo |
+| S2 | Lock down data, storage and APIs | S1 | L | | In review |
 | S3 | Payment-safe book generation | S2 | XL | OI-03 | Todo |
 | S4 | Cost tracking and pricing config | S3 | M | OI-01 | Todo |
 
@@ -228,3 +228,4 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 | 28 Nov 2026 | Tracker created from the Stories doc. 13 stories S1–S13, backlog BL-1 to BL-7 |
 | 28 Nov 2026 | S1 Done (owner merged PR #1) |
 | 28 Nov 2026 | Approved v2 screens exported to `docs/screens/` (22 screens) |
+| 28 Nov 2026 | S2 scope: the browser-sent "book ready" email moved server-side now (it was an open email relay), `/api/send-email` removed; colouring-book verify/generate/PDF routes merged into the storybook ones. S3 still moves generation to the webhook + Inngest |

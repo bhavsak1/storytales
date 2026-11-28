@@ -1,37 +1,26 @@
 import { expect, test } from '@playwright/test'
-import { createClient } from '@supabase/supabase-js'
+import { PARENT, serviceClient, signIn } from './helpers/auth'
 
-// The money path: order → payment → full book → PDF.
+// The money path: order → payment → full book → PDF → email.
 // Runs with mock AI and a mock Razorpay signature against local Supabase.
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const service = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const form = {
+  childName: 'Meera',
+  age: '4-5 years',
+  gender: 'Girl',
+  interests: 'elephants, mangoes',
+  theme: 'floating islands',
+  storyLength: '6',
+  deliveryType: 'digital',
+  dedication: '',
+  photoPath: null,
+  email: 'parent@test.local',
+}
 
-test('a paid order produces the full book and PDF', async ({ request }) => {
-  const auth = createClient(url, anon)
-  const { data: login, error } = await auth.auth.signInWithPassword({
-    email: 'parent@test.local',
-    password: 'test-password-123',
-  })
-  expect(error).toBeNull()
-  const userId = login.user!.id
+test('a paid order produces the full book, PDF and email', async ({ request }) => {
+  const { headers, userId } = await signIn(PARENT)
 
-  const form = {
-    childName: 'Meera',
-    age: '4-5 years',
-    gender: 'Girl',
-    interests: 'elephants, mangoes',
-    theme: 'floating islands',
-    storyLength: '6',
-    deliveryType: 'digital',
-    dedication: '',
-    userId,
-    photoUrl: null,
-    email: 'parent@test.local',
-  }
-
-  const order = await (await request.post('/api/create-order', { data: form })).json()
+  const order = await (await request.post('/api/create-order', { headers, data: form })).json()
   expect(order.success).toBe(true)
 
   const { signature } = await (
@@ -41,10 +30,8 @@ test('a paid order produces the full book and PDF', async ({ request }) => {
   ).json()
 
   const verifyRes = await request.post('/api/verify-payment', {
-    headers: { origin: 'http://localhost:3000' },
+    headers,
     data: {
-      ...form,
-      orderId: order.orderId,
       razorpay_order_id: order.razorpayOrderId,
       razorpay_payment_id: 'pay_mock_e2e',
       razorpay_signature: signature,
@@ -54,49 +41,60 @@ test('a paid order produces the full book and PDF', async ({ request }) => {
   const verify = await verifyRes.json()
   expect(verify.success, JSON.stringify(verify)).toBe(true)
 
-  const db = createClient(url, service)
-  const { data: row } = await db.from('orders').select('payment_status').eq('id', order.orderId).single()
+  const db = serviceClient()
+  const { data: row } = await db.from('orders').select('payment_status, status, user_id, amount').eq('id', order.orderId).single()
   expect(row?.payment_status).toBe('paid')
+  expect(row?.status).toBe('complete')
+  expect(row?.user_id).toBe(userId)
+  expect(row?.amount).toBeGreaterThan(0)
 
-  const { data: story } = await db.from('stories').select('id, title, pages_json').eq('order_id', order.orderId).single()
+  const { data: story } = await db.from('stories').select('id, title, pages_json, pdf_path, pdf_url').eq('order_id', order.orderId).single()
   expect(story?.title).toContain('Meera')
   expect((story?.pages_json as unknown[]).length).toBeGreaterThanOrEqual(4)
+  expect(story?.pdf_path).toBe(`${userId}/${order.orderId}.pdf`)
+  expect(story?.pdf_url).toBe(`/api/books/${story!.id}/pdf`)
 
-  const { count } = await db
-    .from('illustrations')
-    .select('id', { count: 'exact', head: true })
-    .eq('order_id', order.orderId)
+  const { count } = await db.from('illustrations').select('id', { count: 'exact', head: true }).eq('order_id', order.orderId)
   expect(count).toBeGreaterThan(0)
 
-  // PDF + email are produced asynchronously right after; allow a short wait.
-  await expect
-    .poll(async () => (await db.from('stories').select('pdf_url').eq('id', story!.id).single()).data?.pdf_url, {
-      timeout: 60_000,
-    })
-    .toBeTruthy()
+  // Owner download: redirects to a signed URL that serves the PDF.
+  const pdf = await request.get(story!.pdf_url!, { headers })
+  expect(pdf.status()).toBe(200)
+  expect(pdf.headers()['content-type']).toContain('application/pdf')
 
+  // Email is now sent by the server, to the address saved on the order.
+  const { emails } = await (await request.get('/api/dev/outbox')).json()
+  expect(emails.some((e: { to: string; html: string }) => e.to === 'parent@test.local' && e.html.includes(story!.id))).toBe(true)
+
+  // Paying once can't generate twice.
+  const again = await request.post('/api/verify-payment', {
+    headers,
+    data: { razorpay_order_id: order.razorpayOrderId, razorpay_payment_id: 'pay_mock_e2e', razorpay_signature: signature },
+  })
+  expect(again.status()).toBe(409)
 })
 
 test('a bad payment signature does not mark the order paid', async ({ request }) => {
+  const { headers } = await signIn(PARENT)
   const order = await (
     await request.post('/api/create-order', {
-      data: { childName: 'Kabir', age: '6-7 years', interests: 'cricket', theme: 'space', userId: null, email: 'x@test.local' },
+      headers,
+      data: { childName: 'Kabir', age: '6-7 years', interests: 'cricket', theme: 'space', email: 'x@test.local' },
     })
   ).json()
   const res = await request.post('/api/verify-payment', {
+    headers,
     data: {
-      orderId: order.orderId,
       razorpay_order_id: order.razorpayOrderId,
       razorpay_payment_id: 'pay_fake',
       razorpay_signature: 'not-a-real-signature',
     },
   })
   expect(res.status()).toBe(400)
-  const db = createClient(url, service)
-  const { data: row } = await db.from('orders').select('payment_status').eq('id', order.orderId).single()
+  const { data: row } = await serviceClient().from('orders').select('payment_status').eq('id', order.orderId).single()
   expect(row?.payment_status).toBe('pending')
 })
 
-// Known gap today: the confirmation email is sent by the browser after the book
-// appears, so closing the tab means no email. S3 moves it to the server.
-test.fixme('the confirmation email is sent even if the parent closes the tab', async () => {})
+// Known gap: generation still runs inside the payment request, so closing the
+// tab mid-payment can stop it. S3 moves it to a webhook + Inngest job.
+test.fixme('the book is still made if the parent closes the tab', async () => {})

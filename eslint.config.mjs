@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Old manual security probes; removed in S2.
-    "test_*.js",
     "playwright-report/**",
     "test-results/**",
   ]),

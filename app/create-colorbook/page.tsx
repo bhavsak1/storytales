@@ -70,6 +70,8 @@ export default function CreateColorbook() {
   const [photoValid, setPhotoValid] = useState<boolean | null>(null)
   const [photoError, setPhotoError] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoPath, setPhotoPath] = useState<string | null>(null)
+  const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
 
 // ── Preview + Payment state ──
 const [previewData, setPreviewData] = useState<{ title: string; pages: ColoringPage[]; illustrations: string[] } | null>(null)
@@ -128,6 +130,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
       if (data.valid) {
         setPhotoValid(true)
         setPhotoUrl(data.photoUrl)
+        setPhotoPath(data.photoPath)
       } else {
         setPhotoValid(false)
         setPhotoError(data.error || 'Please upload a clear photo of a child.')
@@ -144,6 +147,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
     setPhotoValid(null)
     setPhotoError('')
     setPhotoUrl(null)
+    setPhotoPath(null)
     const input = document.getElementById('photo-input') as HTMLInputElement
     if (input) input.value = ''
   }
@@ -160,7 +164,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
           age: formData.age,
           interests: formData.interests.join(', '),
           mode: formData.mode,
-          photoUrl: photoUrl,
+          photoPath,
         }),
       })
       const data = await response.json()
@@ -193,8 +197,10 @@ const [paymentLoading, setPaymentLoading] = useState(false)
           storyLength: String(formData.pageCount),
           deliveryType: 'digital',
           dedication: formData.dedication,
-          userId: user?.id,
-          photoUrl: photoUrl,
+          bookType: 'coloringbook',
+          mode: formData.mode,
+          pageCount: formData.pageCount,
+          photoPath,
           email: formData.email,
         }),
       })
@@ -205,7 +211,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
         return
       }
 
-      console.log('Order created:', { orderId: orderData.orderId, razorpayOrderId: orderData.razorpayOrderId })
+      setSavedOrderId(orderData.orderId)
 
       // 2. Open Razorpay checkout modal
       const options = {
@@ -220,22 +226,13 @@ const [paymentLoading, setPaymentLoading] = useState(false)
           setStatus('generating')
           setStep(4)
           try {
-            const verifyRes = await fetch('/api/verify-colorbook-payment', {
+            const verifyRes = await fetch('/api/verify-payment', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                orderId: orderData.orderId,
-                childName: formData.childName,
-                age: formData.age,
-                interests: formData.interests.join(', '),
-                mode: formData.mode,
-                pageCount: formData.pageCount,
-                dedication: formData.dedication,
-                userId: user?.id,
-                photoUrl: photoUrl,
               }),
             })
             const verifyData = await verifyRes.json()
@@ -266,43 +263,16 @@ const [paymentLoading, setPaymentLoading] = useState(false)
 
       const rzp = new window.Razorpay(options)
       rzp.on('payment.failed', (response: any) => {
-        console.log('Razorpay payment failed:', response.error)
+        console.error('Razorpay payment failed')
         alert(`Oops! Something went wrong.\n${response.error?.description || 'Payment Failed'}`)
         setPaymentLoading(false)
       })
       rzp.open()
       setPaymentLoading(false)
     } catch (err) {
-      console.log('Payment error:', err)
+      console.error('Payment failed', err instanceof Error ? err.message : '')
       alert('Payment failed. Please try again.')
       setPaymentLoading(false)
-    }
-  }
-
-  const handleSubmit = async () => {
-    setStatus('generating')
-    setStep(4)
-    try {
-      const response = await fetch('/api/generate-learning-book', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          interests: formData.interests.join(', '),
-          userId: user?.id,
-          photoUrl: photoUrl,
-        }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setStatus('complete')
-        setStory(data.story)
-        setIllustrations(data.illustrations || [])
-      } else {
-        setStatus('error')
-      }
-    } catch {
-      setStatus('error')
     }
   }
 
@@ -707,7 +677,8 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                 illustrations={illustrations}
                 childName={formData.childName}
                 mode={formData.mode}
-                onRestart={() => { setStep(1); setStatus(''); setStory(null); setIllustrations([]); setPreviewData(null); }}
+                orderId={savedOrderId}
+                onRestart={() => { setStep(1); setStatus(''); setStory(null); setIllustrations([]); setPreviewData(null); setSavedOrderId(null); }}
               />
             )}
 
@@ -732,6 +703,7 @@ function ColoringBookViewer({
   illustrations,
   childName,
   mode,
+  orderId,
   onRestart,
 }: {
   title: string
@@ -739,29 +711,18 @@ function ColoringBookViewer({
   illustrations: string[]
   childName: string
   mode: 'abc' | '123'
+  orderId: string | null
   onRestart: () => void
 }) {
   const [current, setCurrent] = useState(0)
   const [downloading, setDownloading] = useState(false)
 
   const handleDownload = () => {
-    // We already generated the PDF in the background during handleSubmit.
-    // However, to keep it simple, we can just point to the orders page 
-    // or we'd need to return the pdfUrl from the generate API.
-    // Let's implement a direct PDF generation trigger here as a fallback:
     setDownloading(true)
-    fetch('/api/generate-coloring-pdf', {
+    fetch('/api/generate-pdf', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        pages,
-        illustrations,
-        childName,
-        dedication: '',
-        orderId: Date.now().toString(),
-        mode,
-      }),
+      body: JSON.stringify({ orderId }),
     })
     .then(r => r.json())
     .then(data => {

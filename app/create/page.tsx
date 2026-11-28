@@ -97,6 +97,7 @@ const [photoValidating, setPhotoValidating] = useState(false)
 const [photoValid, setPhotoValid] = useState<boolean | null>(null)
 const [photoError, setPhotoError] = useState('')
 const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+const [photoPath, setPhotoPath] = useState<string | null>(null)
 
 // ── Preview + Payment state ──
 const [previewData, setPreviewData] = useState<{ title: string; pages: { page: number; text: string }[]; illustrations: (string | null)[] } | null>(null)
@@ -155,6 +156,7 @@ const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
     if (data.valid) {
       setPhotoValid(true)
       setPhotoUrl(data.photoUrl)
+      setPhotoPath(data.photoPath)
     } else {
       setPhotoValid(false)
       setPhotoError(data.error || 'Please upload a clear photo of a child.')
@@ -171,6 +173,7 @@ const removePhoto = () => {
   setPhotoValid(null)
   setPhotoError('')
   setPhotoUrl(null)
+  setPhotoPath(null)
   const input = document.getElementById('photo-input') as HTMLInputElement
   if (input) input.value = ''
 }
@@ -188,7 +191,7 @@ const removePhoto = () => {
           gender: formData.gender,
           interests: formData.interests.join(', '),
           theme: formData.theme,
-          photoUrl: photoUrl,
+          photoPath,
         }),
       })
       const data = await response.json()
@@ -221,8 +224,7 @@ const removePhoto = () => {
           storyLength: formData.storyLength,
           deliveryType: formData.deliveryType,
           dedication: formData.dedication,
-          userId: user?.id,
-          photoUrl: photoUrl,
+          photoPath,
           email: formData.email,
         }),
       })
@@ -234,7 +236,6 @@ const removePhoto = () => {
       }
 
       setSavedOrderId(orderData.orderId)
-      console.log('Order created:', { orderId: orderData.orderId, razorpayOrderId: orderData.razorpayOrderId, amount: orderData.amount, keyId: orderData.keyId })
 
       // 2. Open Razorpay checkout modal
       const options = {
@@ -256,17 +257,6 @@ const removePhoto = () => {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                orderId: orderData.orderId,
-                childName: formData.childName,
-                age: formData.age,
-                gender: formData.gender,
-                interests: formData.interests.join(', '),
-                theme: formData.theme,
-                storyLength: formData.storyLength,
-                dedication: formData.dedication,
-                userId: user?.id,
-                photoUrl: photoUrl,
-                email: formData.email,
               }),
             })
             const verifyData = await verifyRes.json()
@@ -301,49 +291,16 @@ const removePhoto = () => {
 
       const rzp = new window.Razorpay(options)
       rzp.on('payment.failed', (response: any) => {
-        console.log('Razorpay payment failed:', response.error)
+        console.error('Razorpay payment failed')
         alert(`Oops! Something went wrong.\n${response.error?.description || 'Payment Failed'}`)
         setPaymentLoading(false)
       })
       rzp.open()
       setPaymentLoading(false)
     } catch (err) {
-      console.log('Payment error:', err)
+      console.error('Payment failed', err instanceof Error ? err.message : '')
       alert('Payment failed. Please try again.')
       setPaymentLoading(false)
-    }
-  }
-
-  // ── Legacy direct submit (kept for backward compat) ──
-  const handleSubmit = async () => {
-    setStatus('generating')
-    setStep(4)
-    console.log('Sending user ID:', user?.id)
-    try {
-      const response = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          childName: formData.childName,
-          age: formData.age,
-          interests: formData.interests.join(', '),
-          theme: formData.theme,
-          storyLength: formData.storyLength,
-          dedication: formData.dedication,
-          userId: user?.id,
-          photoUrl: photoUrl,
-        }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setStatus('complete')
-        setStory(data.story)
-        setIllustrations(data.illustrations || [])
-      } else {
-        setStatus('error')
-      }
-    } catch {
-      setStatus('error')
     }
   }
 
@@ -933,7 +890,7 @@ const removePhoto = () => {
   illustrations={illustrations}
   childName={formData.childName}
   dedication={formData.dedication}
-  customerEmail={formData.email}
+  orderId={savedOrderId}
   onRestart={() => { setStep(1); setStatus(''); setStory(null); setIllustrations([]); setPreviewData(null); setSavedOrderId(null); }}
 />
 )}
@@ -1195,7 +1152,7 @@ function PageFlipBook({
   illustrations,
   childName,
   dedication,
-  customerEmail,
+  orderId,
   onRestart,
 }: {
   title: string
@@ -1203,7 +1160,7 @@ function PageFlipBook({
   illustrations: string[]
   childName: string
   dedication: string
-  customerEmail: string
+  orderId: string | null
   onRestart: () => void
 }) {
   const [downloading, setDownloading] = useState(false)
@@ -1214,14 +1171,7 @@ function PageFlipBook({
     const response = await fetch('/api/generate-pdf', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        pages,
-        illustrations,
-        childName,
-        dedication,
-        orderId: Date.now().toString(),
-      }),
+      body: JSON.stringify({ orderId }),
     })
 
     const data = await response.json()
@@ -1230,24 +1180,10 @@ function PageFlipBook({
       trackEvent('pdf_downloaded', {
         child_name_length: childName.length,
       })
-
-      // Open PDF in new tab
       window.open(data.pdfUrl, '_blank')
-
-      // Send email with real Supabase URL
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: customerEmail,
-          childName,
-          title,
-          downloadUrl: data.pdfUrl,
-        }),
-      })
     }
   } catch (error) {
-    console.log('Download error:', error)
+    console.error('Download failed')
   }
   setDownloading(false)
 }
