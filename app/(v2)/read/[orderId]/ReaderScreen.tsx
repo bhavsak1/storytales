@@ -194,15 +194,13 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
             <span aria-hidden="true">‹</span>
             <span className="sr-only">Previous page</span>
           </button>
-          <article aria-label={`Page ${i + 1} of ${pages.length}`} className="flex-1 grid md:grid-cols-2 bg-paper text-ink rounded-[3px] overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.3)] min-h-[520px]">
-            <div className="relative min-h-[280px] bg-green-strong">
-              {page.image ? (
+          <article aria-label={`Page ${i + 1} of ${pages.length}`} className={`flex-1 grid items-start bg-paper text-ink rounded-[3px] overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.3)] ${page.image ? 'md:grid-cols-2' : ''}`}>
+            {page.image && (
+              <div className="relative w-full aspect-square bg-green-strong">
                 <Image src={page.image} alt={`Picture for page ${i + 1}`} fill sizes="(min-width: 768px) 520px, 100vw" className="object-cover" unoptimized />
-              ) : (
-                <span aria-hidden="true" className="absolute right-10 top-10 w-[110px] h-[110px] rounded-full bg-turmeric" />
-              )}
-            </div>
-            <div className="relative p-7 md:p-12 flex flex-col">
+              </div>
+            )}
+            <div className={`relative p-6 md:p-10 flex flex-col ${page.image ? 'md:aspect-square' : 'min-h-[320px] max-w-[760px] w-full mx-auto'}`}>
               {her && page.script ? (
                 <div className="flex flex-col gap-4">
                   <BilingualLines
@@ -224,7 +222,7 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
                   )}
                 </div>
               ) : (
-                <p className="m-0 font-serif text-[22px] md:text-[28px] leading-[1.6]" lang="en">
+                <p className="m-0 font-serif text-[20px] md:text-[22px] lg:text-[24px] leading-[1.55]" lang="en">
                   {words.map((w, k) => (
                     <span key={k}>
                       <span className={k === word ? 'bg-vermilion-wash rounded-[3px]' : ''} data-reading={k === word ? 'true' : undefined}>
