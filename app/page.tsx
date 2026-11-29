@@ -4,7 +4,7 @@ import { HomeSentence } from '@/app/components/home/HomeSentence'
 import { HomeShelf } from '@/app/components/home/HomeShelf'
 import { getPrices } from '@/lib/server/prices'
 import { getRegion, storyPriceFrom } from '@/lib/server/region'
-import { SHOWCASE } from '@/lib/showcase'
+import { getShowcase } from '@/lib/server/showcase'
 import { site } from '@/lib/site'
 
 // v2 home (S6): the sentence is the order form. Prices come from the
@@ -18,7 +18,7 @@ const POST_MOMENTS = [
 ] as const
 
 export default async function HomePage() {
-  const prices = await getPrices()
+  const [prices, shelf] = await Promise.all([getPrices(), getShowcase()])
   // S12: in the visitor's region's currency (₹ until that currency has a live price).
   const digital = storyPriceFrom(await getRegion(), prices)
   const priceLabel = digital ? digital.label : null
@@ -103,11 +103,11 @@ export default async function HomePage() {
       <section aria-labelledby="shelf-heading" className="bg-paper-dark border-t-8 border-wood">
         <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pt-12">
           <h2 id="shelf-heading" className="m-0 font-serif text-[30px] sm:text-[36px]">
-            {SHOWCASE.length ? 'Real books, made here. Pull one out.' : 'Their book goes on this shelf.'}
+            {shelf.length ? 'Real books, made here. Pull one out.' : 'Their book goes on this shelf.'}
           </h2>
         </div>
         <div className="max-w-[1240px] mx-auto">
-          <HomeShelf books={SHOWCASE} />
+          <HomeShelf books={shelf} />
         </div>
       </section>
     </Shell>

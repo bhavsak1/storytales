@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react'
 import PaymentScript from '@/app/components/PaymentScript'
 import { Button, FlowFrame } from '@/app/components/v2'
 import { supabase } from '@/lib/supabase'
+import { trackFunnel } from '@/lib/analytics'
 
 // S8 "This book belongs to": the guest picks where to keep the book (Google
 // or an emailed code), may add a friend's code or mark it as a gift, then
@@ -101,7 +102,12 @@ export function CheckoutScreen({ orderId }: { orderId: string }) {
     const q = appliedCode ? `?code=${encodeURIComponent(appliedCode)}` : ''
     fetch(`/api/orders/${orderId}/quote${q}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => !stop && setQuote(j))
+      .then((j) => {
+        if (stop) return
+        setQuote(j)
+        // S13 funnel: the "unlock" step, with the price they were shown.
+        if (j?.total) trackFunnel('begin_checkout', orderId, { currency: j.currency ?? 'INR', value: j.total / 100 })
+      })
     return () => {
       stop = true
     }
@@ -183,6 +189,8 @@ export function CheckoutScreen({ orderId }: { orderId: string }) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(r),
         })
+        // S13 funnel: paid. GA4's purchase event, deduplicated by transaction_id.
+        trackFunnel('purchase', orderId, { currency: order.currency, value: order.amount / 100, transaction_id: r.razorpay_order_id })
         // Even if this check fails, the webhook confirms the payment; the
         // making screen shows the real state either way.
         router.push(`/books/${orderId}/making${v.ok ? '' : '?check=1'}`)

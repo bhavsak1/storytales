@@ -4,6 +4,9 @@ import { getAdminClient } from '@/lib/server/admin'
 import { isAdmin } from '@/lib/server/admin-auth'
 import { config } from '@/lib/config'
 import { formatPrice } from '@/lib/pricing'
+import { getOwnerStats } from '@/lib/server/owner-stats'
+import { ShelfForm } from './ShelfForm'
+import { unshelveBook } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Orders and costs · StoryGennie', robots: { index: false } }
@@ -46,6 +49,8 @@ export default async function AdminPage() {
   if (!isAdmin(data.user)) notFound()
 
   const db = getAdminClient()
+  const { started, painted, paid30, errors24, latestErrors, shelf, shelvable } = await getOwnerStats()
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
   const [{ data: orders }, { data: totals }, { data: photoCosts }] = await Promise.all([
     db
       .from('orders')
@@ -93,6 +98,72 @@ export default async function AdminPage() {
             <div className="text-xl font-bold" data-testid={`total-${label}`}>{value}</div>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="funnel-heading" className="mb-8">
+        <h2 id="funnel-heading" className="text-lg font-bold mb-2">Funnel, last 30 days (storybooks)</h2>
+        <ol className="grid grid-cols-1 md:grid-cols-3 gap-3 list-none p-0 m-0">
+          {[
+            ['Previews started', started, ''],
+            ['Previews painted', painted, pct(painted, started)],
+            ['Paid', paid30, pct(paid30, painted)],
+          ].map(([label, n, rate]) => (
+            <li key={label as string} className="bg-white rounded-xl p-4 border border-amber-200">
+              <div className="text-xs text-amber-700">{label}</div>
+              <div className="text-xl font-bold" data-testid={`funnel-${label}`}>
+                {n} {rate && <span className="text-sm font-normal text-amber-800">({rate} of the step before)</span>}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="text-xs text-amber-800 mt-2">
+          Home visits and checkout opens are in Google Analytics (events start_preview, preview_ready, begin_checkout, purchase).
+        </p>
+      </section>
+
+      <section aria-labelledby="errors-heading" className="mb-8">
+        <h2 id="errors-heading" className="text-lg font-bold mb-2">
+          Errors: <span data-testid="errors-24h">{errors24}</span> in the last 24 hours
+        </h2>
+        {latestErrors?.length ? (
+          <ul className="bg-white rounded-xl border border-amber-200 divide-y divide-amber-100 list-none m-0 p-0 text-sm">
+            {latestErrors.map((e, i) => (
+              <li key={i} className="p-2 flex flex-wrap gap-x-3">
+                <span className="whitespace-nowrap text-amber-700">{new Date(e.created_at).toLocaleString('en-IN')}</span>
+                <span className="font-mono">{e.source} {e.route}</span>
+                <span>{e.message}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm">No errors recorded.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="shelf-heading" className="mb-8 flex flex-col gap-3">
+        <h2 id="shelf-heading" className="text-lg font-bold">Home-page shelf</h2>
+        <p className="text-sm m-0">Real books only, each with the parent&apos;s yes. A shelved book can be read by anyone (no PDF, no recorded voices).</p>
+        {shelf.length > 0 && (
+          <ul className="list-none m-0 p-0 flex flex-col gap-2">
+            {shelf.map((b) => (
+              <li key={b.id} className="bg-white rounded-xl border border-amber-200 p-2 flex items-center gap-3 text-sm">
+                <span className="font-bold">{b.title}</span>
+                <span className="font-mono">{b.order_id.slice(0, 8)}</span>
+                <span>{b.tone}</span>
+                <form action={unshelveBook} className="ml-auto">
+                  <input type="hidden" name="id" value={b.id} />
+                  <button type="submit" className="underline">Take off the shelf</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ShelfForm
+          books={(shelvable ?? []).map((o) => ({
+            id: o.id as string,
+            label: `${new Date(o.created_at as string).toLocaleDateString('en-IN')} · ${(o.id as string).slice(0, 8)} · ${o.flavour ?? 'story'}`,
+          }))}
+        />
       </section>
 
       <div className="overflow-x-auto bg-white rounded-xl border border-amber-200">

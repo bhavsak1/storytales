@@ -19,6 +19,23 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 }
 
+// S13: who we are, for search engines. Only facts the site already states.
+const ORG_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${site.url}/#org`,
+      name: site.name,
+      url: site.url,
+      logo: `${site.url}/opengraph-image`,
+      ...(site.contactEmail ? { email: site.contactEmail } : {}),
+      sameAs: [site.instagram, site.youtube].filter(Boolean),
+    },
+    { '@type': 'WebSite', '@id': `${site.url}/#website`, name: site.name, url: site.url, publisher: { '@id': `${site.url}/#org` } },
+  ],
+}
+
 export const viewport: Viewport = {
   themeColor: '#1E2A5A',
 }
@@ -27,6 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className="h-full antialiased scroll-smooth" data-scroll-behavior="smooth">
       <body className="min-h-full flex flex-col">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_SCHEMA).replace(/</g, '\\u003c') }} />
         {children}
         {process.env.NEXT_PUBLIC_GA_ID && <RegionAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
       </body>

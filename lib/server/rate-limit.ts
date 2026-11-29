@@ -11,6 +11,7 @@ export const LIMITS = {
   consent: 20,      // photo consents per day
   voice: 200,       // voice recordings uploaded per book per day (S11)
   draft: 300,       // home-page draft saves per IP per day (debounced while typing)
+  clientError: 30,  // browser error reports per IP per day (S13)
 } as const
 
 export type LimitBucket = keyof typeof LIMITS

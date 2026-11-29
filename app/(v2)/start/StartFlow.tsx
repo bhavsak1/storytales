@@ -7,6 +7,7 @@ import { Button } from '@/app/components/v2'
 import { supabase } from '@/lib/supabase'
 import { DRAFT_EVENT, ageGroup, readLocalDraft, validAge, type Draft } from '@/lib/drafts'
 import { useRegion } from '@/app/components/v2/RegionSwitcher'
+import { trackFunnel } from '@/lib/analytics'
 import { ART_STYLE_LIST, REGIONS, photoConsentText, type ArtStyle } from '@/lib/regions'
 
 // S7 photo sheet: parent consent, then a photo or "skip, draw from the words".
@@ -93,6 +94,11 @@ export function StartFlow() {
       )
       return
     }
+    trackFunnel('start_preview', json.orderId, {
+      flavour: draft.helper ? 'helper' : draft.post ? 'post' : draft.heritage ? 'heritage' : 'story',
+      region: region.code,
+      with_photo: photoPath ? 1 : 0,
+    })
     router.push(`/preview/${json.orderId}`)
   }
 

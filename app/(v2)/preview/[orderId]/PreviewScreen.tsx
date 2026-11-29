@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Button, FlowFrame, PageCornerUnlock } from '@/app/components/v2'
 import { BilingualLines } from '@/app/components/heritage/BilingualLines'
 import type { HeritageLang, HeritageMode } from '@/lib/heritage'
+import { trackFunnel } from '@/lib/analytics'
 
 // S7: the painting screen (real progress from the server), then the 2-page
 // preview with the page-corner unlock. Works for the guest who made it, or
@@ -46,6 +47,8 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
       if (!res || res.status === 404) return setData({ state: 'missing' })
       const json = (await res.json()) as State
       setData(json)
+      // S13 funnel: the owner (not family with a link) saw their preview.
+      if (json.state === 'ready' && json.isOwner) trackFunnel('preview_ready', orderId, { flavour: json.helper ? 'helper' : json.heritage ? 'heritage' : 'story' })
       if (json.state === 'writing' || json.state === 'painting') timer = setTimeout(load, POLL_MS)
     }
     load()

@@ -7,11 +7,14 @@ import { getGlossary } from '@/lib/server/glossary'
 import { voicesFor } from '@/lib/server/voices'
 import type { HeritagePage } from '@/lib/heritage'
 import { verifyLink } from '@/lib/server/preview-link'
+import { isShowcased } from '@/lib/server/showcase'
 
 export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// The reader's data: the owner, or family with a signed link (?t=).
+// The reader's data: the owner, family with a signed link (?t=), or anyone
+// for a book the owner put on the home-page shelf (S13), without the PDF or
+// recorded voices.
 export async function GET(request: Request, ctx: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await ctx.params
   if (!UUID.test(orderId)) return notFound()
@@ -24,7 +27,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   if (!order || order.payment_status !== 'paid') return notFound()
   const user = await getRequestUser(request)
   const isOwner = !!user && user.id === order.user_id
-  if (!isOwner && !verifyLink('read', order.id, new URL(request.url).searchParams.get('t'))) return notFound()
+  const family = !isOwner && verifyLink('read', order.id, new URL(request.url).searchParams.get('t'))
+  const showcase = !isOwner && !family && (await isShowcased(order.id))
+  if (!isOwner && !family && !showcase) return notFound()
 
   if (order.status !== 'ready') return NextResponse.json({ state: 'making', childName: order.child_name })
   const story = await getStoryForOrder(order.id)
@@ -48,7 +53,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
     pdfHref: isOwner && story.pdf_path ? `/api/books/${story.id}/pdf` : null,
     isOwner,
     // Heritage (S11): language, page mode, glossary and recorded voices.
-    heritage: await heritageFor(order),
+    heritage: await heritageFor(order, !showcase),
     // Helper books (S9): printable chart and the "For grown-ups" tips.
     helper: extras
       ? {
@@ -64,8 +69,8 @@ function notFound() {
   return NextResponse.json({ error: 'Not found' }, { status: 404 })
 }
 
-async function heritageFor(order: { id: string; flavour?: string; details: unknown }) {
+async function heritageFor(order: { id: string; flavour?: string; details: unknown }, withVoices: boolean) {
   const h = (order.details as { heritage?: { lang: 'hi' | 'gu' | 'ta'; mode: string; elder: string } })?.heritage
   if (order.flavour !== 'heritage' || !h) return null
-  return { lang: h.lang, mode: h.mode, elder: h.elder, glossary: await getGlossary(h.lang), voices: await voicesFor(order.id) }
+  return { lang: h.lang, mode: h.mode, elder: h.elder, glossary: await getGlossary(h.lang), voices: withVoices ? await voicesFor(order.id) : {} }
 }

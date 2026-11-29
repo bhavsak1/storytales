@@ -2,6 +2,7 @@ import { getAdminClient } from '@/lib/server/admin'
 import { getRequestUser } from '@/lib/server/auth'
 import { helperExtrasFor } from '@/lib/server/books'
 import { verifyLink } from '@/lib/server/preview-link'
+import { isShowcased } from '@/lib/server/showcase'
 import { renderRewardChartPdf, type PaperSize } from '@/lib/pdf/helper-extras'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   if (!order || order.payment_status !== 'paid') return notFound()
   const url = new URL(request.url)
   const user = await getRequestUser(request)
-  if (!(user && user.id === order.user_id) && !verifyLink('read', order.id, url.searchParams.get('t'))) return notFound()
+  // S13: a book on the home-page shelf has its chart open too.
+  if (!(user && user.id === order.user_id) && !verifyLink('read', order.id, url.searchParams.get('t')) && !(await isShowcased(order.id))) {
+    return notFound()
+  }
 
   const extras = await helperExtrasFor(order)
   if (!extras) return notFound()
