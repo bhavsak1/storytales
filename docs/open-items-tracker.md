@@ -15,5 +15,5 @@
 | OI-07 | WhatsApp delivery for Post in the first release | S10 | Email first; WhatsApp interface ready, provider later | Open | |
 | OI-08 | First 3 heritage languages | S11 | Hindi, Gujarati, Tamil | Open | |
 | OI-09 | Native-speaker reviewers and TTS budget | S11 | One reviewer per language; test TTS providers per language before choosing | Open | |
-| OI-10 | International payments | S12 | Stripe for USD/GBP/EUR; keep Razorpay for INR | Open | |
+| OI-10 | International payments | S12 | Stripe for USD/GBP/EUR; keep Razorpay for INR | Decided | 29 Nov 2026, owner: Razorpay only for now (international payments for USD/GBP/EUR); Stripe later |
 | OI-11 | Region packs in the first relaunch, or after India is proven | S12 | After India is proven | Open | |

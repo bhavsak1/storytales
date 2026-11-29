@@ -7,6 +7,24 @@ export const config = {
     vision: process.env.CLAUDE_VISION_MODEL || 'claude-sonnet-4-5',
   },
   appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  // Estimated provider prices (USD), used only for the owner's cost report.
+  // Check them against the Anthropic and fal.ai pricing pages and update here.
+  costs: {
+    claudePerMTok: {
+      'claude-sonnet-4-5': { input: 3, output: 15 },
+    } as Record<string, { input: number; output: number }>,
+    claudeDefault: { input: 3, output: 15 },
+    perImage: {
+      'fal-ai/flux/schnell': 0.003,
+      'wan/v2.6/image-to-image': 0.05, // estimate: confirm on fal.ai
+    } as Record<string, number>,
+    imageDefault: 0.03,
+    // For showing cost next to INR revenue. Set USD_TO_INR to today's rate.
+    usdToInr: Number(process.env.USD_TO_INR) || 85,
+    // S12: rough rates to show $/£/€ revenue in ₹ on the owner's report only.
+    gbpToInr: Number(process.env.GBP_TO_INR) || 108,
+    eurToInr: Number(process.env.EUR_TO_INR) || 92,
+  },
 }
 
 /**

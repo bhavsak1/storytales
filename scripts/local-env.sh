@@ -16,6 +16,16 @@ NEXT_PUBLIC_AI_MODE=mock
 RAZORPAY_KEY_SECRET=mock_secret
 NEXT_PUBLIC_RAZORPAY_KEY_ID=rzp_test_mock
 INNGEST_DEV=1
+# Run book/generate in-process (no Inngest dev server needed). Never in production.
+INNGEST_INLINE=1
+RAZORPAY_WEBHOOK_SECRET=mock_webhook_secret
+OWNER_ALERT_EMAIL=owner@test.local
+ADMIN_EMAILS=parent@test.local
+PREVIEW_LINK_SECRET=local-preview-link-secret
 EOF
+
+# Heritage PDFs (S11) are printed by headless Chromium. Use a preinstalled
+# one if PW_CHROMIUM_PATH is set; otherwise Puppeteer's own Chrome.
+if [ -n "${PW_CHROMIUM_PATH:-}" ]; then echo "CHROMIUM_PATH=${PW_CHROMIUM_PATH}" >> .env.local; fi
 
 echo "Wrote .env.local (Supabase at ${API_URL}, AI_MODE=mock)"

@@ -14,11 +14,19 @@ export default function robots(): MetadataRoute.Robots {
         'Google-Extended',
         'Bingbot'],
       allow: '/',
+      // S13: private flow pages too (they are also noindex).
       disallow: [
         '/api/',
         '/orders/',
         '/auth/',
-        '/login/'
+        '/login/',
+        '/admin',
+        '/start',
+        '/preview/',
+        '/checkout/',
+        '/books',
+        '/voice/',
+        '/post/open/',
       ],
     },
     sitemap: `${baseUrl}/sitemap.xml`,

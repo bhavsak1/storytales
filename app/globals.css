@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * StoryGennie v2 design tokens (docs/design.md). Use them as Tailwind
+ * utilities: bg-paper, text-ink, bg-vermilion, font-serif, font-hand, ...
+ * Fonts are self-hosted via @fontsource (imported in app/fonts.ts).
+ */
+@theme {
+  --color-paper: #F4EDE1;
+  --color-paper-light: #FFFDF8;
+  --color-paper-dark: #EADFCB;
+  --color-ink: #1E2A5A;
+  --color-ink-deep: #16204A;
+  --color-vermilion: #E4572E;
+  --color-vermilion-wash: #FBE3D6;
+  /* AA-safe shades for small text and filled buttons with text (WCAG 4.5:1).
+     The brand vermilion/green stay for large text, shapes and shadows. */
+  --color-vermilion-strong: #B83C17;
+  --color-green-strong: #276A5D;
+  --color-turmeric: #F2B134;
+  --color-green: #2F7D6D;
+  --color-plum: #6B3E72;
+  --color-wood: #8A5A35;
+  --color-muted: #4C4636;
+  --color-muted-warm: #6A5A3C;
+  --color-rule: #D9CBB2;
+  --color-on-vermilion: #FFF6EE;
+
+  --font-serif: 'Young Serif', Georgia, serif;
+  --font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-hand: 'Kalam', 'Noto Sans Devanagari', cursive;
+  --font-devanagari: 'Noto Sans Devanagari', 'Atkinson Hyperlegible', sans-serif;
+  --font-gujarati: 'Noto Sans Gujarati', 'Atkinson Hyperlegible', sans-serif;
+  --font-tamil: 'Noto Sans Tamil', 'Atkinson Hyperlegible', sans-serif;
+
+  --shadow-offset-vermilion: 5px 5px 0 #E4572E;
+  --shadow-offset-ink: 5px 5px 0 #1E2A5A;
+  --shadow-offset-turmeric: 5px 5px 0 #F2B134;
+  --shadow-headline: 3px 3px 0 rgba(242, 177, 52, 0.55);
+  --radius-print: 4px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* Base rules sit in the base layer so Tailwind utilities always win. */
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  .v2 a {
+    color: inherit;
+  }
+
+  /* Visible keyboard focus everywhere in the v2 shell. */
+  .v2 :focus-visible {
+    outline: 3px solid var(--color-vermilion-strong);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  .v2 *,
+  .v2 *::before,
+  .v2 *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

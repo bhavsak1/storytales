@@ -7,8 +7,11 @@ import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import Link from 'next/link'
 import PaymentScript from '@/app/components/PaymentScript'
-import { STORY_PLANS, getActivePlan } from '@/lib/pricing'
+import { STORY_PLANS, priceOf } from '@/lib/pricing'
+import { usePrices } from '@/app/components/usePrices'
 import { trackEvent } from '@/lib/analytics'
+import { useBookStatus, retryBook } from '@/app/components/useBookStatus'
+import { ageGroup, readLocalDraft } from '@/lib/drafts'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -71,7 +74,7 @@ const LENGTHS = [
   { label: 'Epic Tale', emoji: '🏆', pages: '8 pages', value: '8' },
 ]
 
-const DELIVERY = STORY_PLANS
+const DELIVERY_PLANS = STORY_PLANS
 
 export default function Home() {
   const [step, setStep] = useState(1)
@@ -96,13 +99,29 @@ export default function Home() {
 const [photoValidating, setPhotoValidating] = useState(false)
 const [photoValid, setPhotoValid] = useState<boolean | null>(null)
 const [photoError, setPhotoError] = useState('')
+const [photoConsent, setPhotoConsent] = useState(false)
 const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+const [photoPath, setPhotoPath] = useState<string | null>(null)
 
 // ── Preview + Payment state ──
 const [previewData, setPreviewData] = useState<{ title: string; pages: { page: number; text: string }[]; illustrations: (string | null)[] } | null>(null)
 const [previewLoading, setPreviewLoading] = useState(false)
 const [paymentLoading, setPaymentLoading] = useState(false)
 const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
+const prices = usePrices()
+const DELIVERY = DELIVERY_PLANS.map((p) => ({ ...p, ...priceOf(p.product, prices) }))
+
+useBookStatus<StoryPage>(
+  savedOrderId,
+  status === 'generating',
+  (book) => {
+    trackEvent('story_generation_complete', { theme: formData.theme, age_group: formData.age })
+    setStory(book.story)
+    setIllustrations(book.illustrations as string[])
+    setStatus('complete')
+  },
+  () => setStatus('failed')
+)
 
   useEffect(() => {
     const getUser = async () => {
@@ -111,6 +130,17 @@ const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
         router.push('/login')
       } else {
         setUser(user)
+        // Carry the home-page sentence (S6) into this form.
+        const draft = readLocalDraft()
+        if (draft?.name) {
+          setFormData((f) => ({
+            ...f,
+            childName: f.childName || draft.name,
+            age: f.age || ageGroup(draft.age),
+            interests: f.interests.length ? f.interests : [draft.loves.charAt(0).toUpperCase() + draft.loves.slice(1)],
+            theme: f.theme || draft.place,
+          }))
+        }
       }
     }
     getUser()
@@ -145,6 +175,19 @@ const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
     const formData = new FormData()
     formData.append('photo', file)
 
+    const consent = await fetch('/api/consent', {
+
+      method: 'POST',
+
+      headers: { 'content-type': 'application/json' },
+
+      body: JSON.stringify({ agree: photoConsent }),
+
+    })
+
+    if (!consent.ok) throw new Error('consent')
+
+
     const response = await fetch('/api/validate-photo', {
       method: 'POST',
       body: formData,
@@ -155,6 +198,7 @@ const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
     if (data.valid) {
       setPhotoValid(true)
       setPhotoUrl(data.photoUrl)
+      setPhotoPath(data.photoPath)
     } else {
       setPhotoValid(false)
       setPhotoError(data.error || 'Please upload a clear photo of a child.')
@@ -171,6 +215,7 @@ const removePhoto = () => {
   setPhotoValid(null)
   setPhotoError('')
   setPhotoUrl(null)
+  setPhotoPath(null)
   const input = document.getElementById('photo-input') as HTMLInputElement
   if (input) input.value = ''
 }
@@ -188,11 +233,15 @@ const removePhoto = () => {
           gender: formData.gender,
           interests: formData.interests.join(', '),
           theme: formData.theme,
-          photoUrl: photoUrl,
+          storyLength: formData.storyLength,
+          dedication: formData.dedication,
+          email: formData.email,
+          photoPath,
         }),
       })
       const data = await response.json()
       if (data.success) {
+        setSavedOrderId(data.orderId || null)
         setPreviewData({ title: data.title, pages: data.pages, illustrations: data.illustrations || [] })
         setStep(3.5)
       } else {
@@ -213,6 +262,7 @@ const removePhoto = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          orderId: savedOrderId,
           childName: formData.childName,
           age: formData.age,
           gender: formData.gender,
@@ -221,8 +271,7 @@ const removePhoto = () => {
           storyLength: formData.storyLength,
           deliveryType: formData.deliveryType,
           dedication: formData.dedication,
-          userId: user?.id,
-          photoUrl: photoUrl,
+          photoPath,
           email: formData.email,
         }),
       })
@@ -234,7 +283,6 @@ const removePhoto = () => {
       }
 
       setSavedOrderId(orderData.orderId)
-      console.log('Order created:', { orderId: orderData.orderId, razorpayOrderId: orderData.razorpayOrderId, amount: orderData.amount, keyId: orderData.keyId })
 
       // 2. Open Razorpay checkout modal
       const options = {
@@ -256,28 +304,12 @@ const removePhoto = () => {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                orderId: orderData.orderId,
-                childName: formData.childName,
-                age: formData.age,
-                gender: formData.gender,
-                interests: formData.interests.join(', '),
-                theme: formData.theme,
-                storyLength: formData.storyLength,
-                dedication: formData.dedication,
-                userId: user?.id,
-                photoUrl: photoUrl,
-                email: formData.email,
               }),
             })
             const verifyData = await verifyRes.json()
             if (verifyData.success) {
-              trackEvent('story_generation_complete', {
-                theme: formData.theme,
-                age_group: formData.age,
-              })
-              setStatus('complete')
-              setStory(verifyData.story)
-              setIllustrations(verifyData.illustrations || [])
+              // The server makes the book now; useBookStatus shows progress.
+              setSavedOrderId(verifyData.orderId)
             } else {
               setStatus('error')
             }
@@ -301,49 +333,16 @@ const removePhoto = () => {
 
       const rzp = new window.Razorpay(options)
       rzp.on('payment.failed', (response: any) => {
-        console.log('Razorpay payment failed:', response.error)
+        console.error('Razorpay payment failed')
         alert(`Oops! Something went wrong.\n${response.error?.description || 'Payment Failed'}`)
         setPaymentLoading(false)
       })
       rzp.open()
       setPaymentLoading(false)
     } catch (err) {
-      console.log('Payment error:', err)
+      console.error('Payment failed', err instanceof Error ? err.message : '')
       alert('Payment failed. Please try again.')
       setPaymentLoading(false)
-    }
-  }
-
-  // ── Legacy direct submit (kept for backward compat) ──
-  const handleSubmit = async () => {
-    setStatus('generating')
-    setStep(4)
-    console.log('Sending user ID:', user?.id)
-    try {
-      const response = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          childName: formData.childName,
-          age: formData.age,
-          interests: formData.interests.join(', '),
-          theme: formData.theme,
-          storyLength: formData.storyLength,
-          dedication: formData.dedication,
-          userId: user?.id,
-          photoUrl: photoUrl,
-        }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setStatus('complete')
-        setStory(data.story)
-        setIllustrations(data.illustrations || [])
-      } else {
-        setStatus('error')
-      }
-    } catch {
-      setStatus('error')
     }
   }
 
@@ -502,8 +501,12 @@ const removePhoto = () => {
     </span>
   </label>
 
+  <label className="flex items-start gap-2 text-sm text-amber-900 mb-2">
+    <input type="checkbox" className="mt-1" checked={photoConsent} onChange={(e) => setPhotoConsent(e.target.checked)} />
+    <span>I&apos;m {formData.childName || 'the child'}&apos;s parent or guardian and I agree to this use of their photo. It is deleted within 7 days. <a href="/privacy" className="underline">Privacy</a></span>
+  </label>
   <div
-    onClick={() => document.getElementById('photo-input')?.click()}
+    onClick={() => (photoConsent ? document.getElementById('photo-input')?.click() : setPhotoError('Please tick the parent or guardian box first.'))}
     className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${
       photoPreview
         ? photoValid === true
@@ -633,7 +636,12 @@ const removePhoto = () => {
                   <label className="text-xs font-bold text-amber-800 uppercase tracking-wide">Interests ({formData.interests.length}/4)</label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {INTERESTS.map(({ label, emoji }) => (
+                  {[
+                    ...formData.interests
+                      .filter((i) => !INTERESTS.some((x) => x.label === i))
+                      .map((label) => ({ label, emoji: '✏️' })),
+                    ...INTERESTS,
+                  ].map(({ label, emoji }) => (
                     <button
                       key={label}
                       onClick={() => toggleInterest(label)}
@@ -709,7 +717,10 @@ const removePhoto = () => {
               <div>
                 <label className="text-xs font-bold text-amber-800 uppercase tracking-wide block mb-3">Story Theme *</label>
                 <div className="grid grid-cols-2 gap-3">
-                  {THEMES.map(({ label, emoji, desc }) => (
+                  {(formData.theme && !THEMES.some((t) => t.label === formData.theme)
+                    ? [{ label: formData.theme, emoji: '✏️', desc: 'From your sentence' }, ...THEMES]
+                    : THEMES
+                  ).map(({ label, emoji, desc }) => (
                     <button
                       key={label}
                       onClick={() => setFormData({ ...formData, theme: label })}
@@ -886,7 +897,7 @@ const removePhoto = () => {
                   disabled={paymentLoading}
                   className={`w-full py-4 rounded-xl fredoka text-lg transition-all ${paymentLoading ? 'bg-amber-200 text-amber-400 cursor-not-allowed' : 'btn-primary cursor-pointer'}`}
                 >
-                  {paymentLoading ? 'Processing...' : `Pay ${getActivePlan().price} — Digital PDF 📲`}
+                  {paymentLoading ? 'Processing...' : `Pay ${priceOf('storybook_digital', prices).price} — Digital PDF 📲`}
                 </button>
 
                 <button
@@ -925,6 +936,28 @@ const removePhoto = () => {
     gender={formData.gender}
   />
 )}
+            {status === 'generating' && (
+              <div className="text-center">
+                <p className="text-amber-700 text-sm mt-6 max-w-sm mx-auto" data-testid="safe-to-close">
+                  Payment received. It is safe to close this page: we will email you when the book is ready, and it will be in My books.
+                </p>
+              </div>
+            )}
+
+            {status === 'failed' && savedOrderId && (
+              <div className="text-center py-16" data-testid="generation-failed">
+                <div className="text-5xl mb-4">🛠️</div>
+                <h2 className="fredoka text-2xl text-amber-900 mb-3">We hit a snag making the book</h2>
+                <p className="text-amber-700 mb-6">Your payment is safe. Press the button to try again; nothing is charged twice.</p>
+                <button
+                  onClick={async () => { if (await retryBook(savedOrderId)) setStatus('generating') }}
+                  className="px-8 py-3 rounded-xl fredoka text-lg btn-secondary"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
 
             {status === 'complete' && story && (
   <PageFlipBook
@@ -933,7 +966,7 @@ const removePhoto = () => {
   illustrations={illustrations}
   childName={formData.childName}
   dedication={formData.dedication}
-  customerEmail={formData.email}
+  orderId={savedOrderId}
   onRestart={() => { setStep(1); setStatus(''); setStory(null); setIllustrations([]); setPreviewData(null); setSavedOrderId(null); }}
 />
 )}
@@ -1184,7 +1217,7 @@ const removePhoto = () => {
       </div>
 
       <p className="text-amber-400 text-xs mt-6 font-semibold">
-        Takes about 30-60 seconds · Please don&apos;t close this tab
+        Takes about a minute · You can close this tab, we will email you
       </p>
     </div>
   )
@@ -1195,7 +1228,7 @@ function PageFlipBook({
   illustrations,
   childName,
   dedication,
-  customerEmail,
+  orderId,
   onRestart,
 }: {
   title: string
@@ -1203,7 +1236,7 @@ function PageFlipBook({
   illustrations: string[]
   childName: string
   dedication: string
-  customerEmail: string
+  orderId: string | null
   onRestart: () => void
 }) {
   const [downloading, setDownloading] = useState(false)
@@ -1214,14 +1247,7 @@ function PageFlipBook({
     const response = await fetch('/api/generate-pdf', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        pages,
-        illustrations,
-        childName,
-        dedication,
-        orderId: Date.now().toString(),
-      }),
+      body: JSON.stringify({ orderId }),
     })
 
     const data = await response.json()
@@ -1230,24 +1256,10 @@ function PageFlipBook({
       trackEvent('pdf_downloaded', {
         child_name_length: childName.length,
       })
-
-      // Open PDF in new tab
       window.open(data.pdfUrl, '_blank')
-
-      // Send email with real Supabase URL
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: customerEmail,
-          childName,
-          title,
-          downloadUrl: data.pdfUrl,
-        }),
-      })
     }
   } catch (error) {
-    console.log('Download error:', error)
+    console.error('Download failed')
   }
   setDownloading(false)
 }

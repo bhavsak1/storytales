@@ -1,98 +1,100 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase'
 import { getRazorpay } from '@/lib/providers'
-import { getActivePlan } from '@/lib/pricing'
+import { getAdminClient } from '@/lib/server/admin'
+import { getRequestUser, unauthorized } from '@/lib/server/auth'
+import { parseOrderInput } from '@/lib/server/order-input'
+import { getOwnOrder } from '@/lib/server/orders'
+import { quote } from '@/lib/server/referrals'
+import { getPrices } from '@/lib/server/prices'
+import { currencyFor, regionFromRequest } from '@/lib/server/region'
 
-const razorpay = getRazorpay()
-
+// Creates the Razorpay order for a draft or previewed order. Pass the
+// `orderId` from the preview so the paid book reuses the preview pages.
 export async function POST(request: Request) {
   try {
-    const {
-      childName,
-      age,
-      gender,
-      interests,
-      theme,
-      storyLength,
-      deliveryType,
-      dedication,
-      userId,
-      photoUrl,
-      email,
-    } = await request.json()
-
-    const activePlan = getActivePlan()
-
-    // ── Step 1: Save a "pending" order to Supabase ──
-    const { data: order, error: orderError } = await supabase
-      .from('orders')
-      .insert({
-        child_name: childName,
-        child_age: age,
-        interests: interests,
-        theme: theme,
-        status: 'pending',
-        user_id: userId,
-        amount: activePlan.amountPaise, // from shared pricing config
-        payment_status: 'pending',
-      })
-      .select()
-      .single()
-
-    if (orderError) {
-      console.log('Order creation error:', orderError)
-      return NextResponse.json({ error: orderError.message }, { status: 500 })
+    const user = await getRequestUser(request)
+    if (!user) return unauthorized()
+    // A guest keeps their book under a real account: sign in before paying.
+    if (user.is_anonymous) {
+      return NextResponse.json({ error: 'Please sign in with Google or your email first.' }, { status: 401 })
     }
 
-    console.log('Pending order created:', order.id)
+    const body = await request.json()
+    const existing = body.orderId ? await getOwnOrder(user.id, body.orderId) : null
+    // S12: a previewed order keeps the currency it was quoted in; a new order
+    // (the v1 pages) takes the visitor's region. Colouring books stay in ₹.
+    const currency =
+      existing?.currency ??
+      (body.bookType === 'coloringbook' ? 'INR' : currencyFor(regionFromRequest(request), await getPrices()))
+    const input = await parseOrderInput(body, user.id, user.email, currency)
+    if (!input.child_name) return NextResponse.json({ error: 'Child name is required.' }, { status: 400 })
 
-    // ── Step 2: Create a Razorpay order ──
-    const receiptId = `SG-${String(order.id).substring(0, 36)}`
-    console.log('Creating Razorpay order with receipt:', receiptId)
+    const admin = getAdminClient()
+    let orderId: string
+    if (existing) {
+      if (!['draft', 'previewed'].includes(existing.status)) {
+        return NextResponse.json({ error: 'This order is already paid.' }, { status: 409 })
+      }
+      // Keep the previewed story inputs; take the checkout fields from the form.
+      const { error } = await admin
+        .from('orders')
+        .update({
+          amount: input.amount,
+          // Only fields the checkout actually sent; never blank out the
+          // preview's choices (e.g. story length) with empty values.
+          details: {
+            ...existing.details,
+            ...Object.fromEntries(Object.entries(input.details).filter(([, v]) => v !== '' && v !== null && v !== undefined)),
+            photoPath: existing.details.photoPath ?? input.details.photoPath,
+          },
+        })
+        .eq('id', existing.id)
+      if (error) throw new Error('update failed')
+      orderId = existing.id
+    } else {
+      const { data, error } = await admin
+        .from('orders')
+        .insert({ ...input, status: 'draft', payment_status: 'pending' })
+        .select('id')
+        .single()
+      if (error || !data) throw new Error('insert failed')
+      orderId = data.id
+    }
 
-    const razorpayOrder = await razorpay.orders.create({
-      amount: activePlan.amountPaise, // from shared pricing config
-      currency: 'INR',
-      receipt: receiptId,
-      notes: {
-        orderId: String(order.id),
-        childName: String(childName),
-        userId: String(userId),
-      },
-    })
-
-    console.log('Razorpay order created:', razorpayOrder.id)
-
-    // ── Step 3: Save Razorpay order ID to Supabase ──
-    await supabase
+    // The price comes from the prices table; a friend's code (first book) or
+    // an earned credit come off it. Both are checked on the server.
+    const q = await quote(user.id, input.amount, body.referralCode, orderId, currency)
+    const { error: priceError } = await admin
       .from('orders')
-      .update({ razorpay_order_id: razorpayOrder.id })
-      .eq('id', order.id)
+      .update({
+        amount: q.total,
+        referral_code: q.code,
+        discount_minor: q.codeDiscount,
+        credit_id: q.creditId,
+        gift: body.gift === true,
+      })
+      .eq('id', orderId)
+    if (priceError) throw new Error('price update failed')
+
+    const razorpayOrder = await getRazorpay().orders.create({
+      amount: q.total,
+      // Razorpay international payments take USD, GBP and EUR in cents/pence.
+      currency,
+      receipt: `SG-${orderId.substring(0, 36)}`,
+      notes: { orderId },
+    })
+    await admin.from('orders').update({ razorpay_order_id: razorpayOrder.id }).eq('id', orderId)
 
     return NextResponse.json({
       success: true,
-      orderId: order.id,
+      orderId,
       razorpayOrderId: razorpayOrder.id,
       amount: razorpayOrder.amount,
       currency: razorpayOrder.currency,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-      // Pass back form data so verify-payment can use it for generation
-      formData: {
-        childName,
-        age,
-        gender,
-        interests,
-        theme,
-        storyLength,
-        deliveryType,
-        dedication,
-        userId,
-        photoUrl,
-        email,
-      },
     })
   } catch (error) {
-    console.log('Create order error:', error)
-    return NextResponse.json({ error: String(error) }, { status: 500 })
+    console.error('Create order failed:', error instanceof Error ? error.message : 'unknown')
+    return NextResponse.json({ error: 'Could not create the order.' }, { status: 500 })
   }
 }

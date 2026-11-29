@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import Link from 'next/link'
 import PaymentScript from '@/app/components/PaymentScript'
-import { COLORBOOK_PLAN } from '@/lib/pricing'
+import { COLORBOOK_PLAN, priceOf } from '@/lib/pricing'
+import { usePrices } from '@/app/components/usePrices'
+import { useBookStatus, retryBook } from '@/app/components/useBookStatus'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -69,7 +71,23 @@ export default function CreateColorbook() {
   const [photoValidating, setPhotoValidating] = useState(false)
   const [photoValid, setPhotoValid] = useState<boolean | null>(null)
   const [photoError, setPhotoError] = useState('')
+const [photoConsent, setPhotoConsent] = useState(false)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photoPath, setPhotoPath] = useState<string | null>(null)
+  const [savedOrderId, setSavedOrderId] = useState<string | null>(null)
+  const prices = usePrices()
+  const colorPrice = priceOf(COLORBOOK_PLAN.product, prices)
+
+  useBookStatus<ColoringPage>(
+    savedOrderId,
+    status === 'generating',
+    (book) => {
+      setStory(book.story)
+      setIllustrations(book.illustrations as string[])
+      setStatus('complete')
+    },
+    () => setStatus('failed')
+  )
 
 // ── Preview + Payment state ──
 const [previewData, setPreviewData] = useState<{ title: string; pages: ColoringPage[]; illustrations: string[] } | null>(null)
@@ -118,6 +136,19 @@ const [paymentLoading, setPaymentLoading] = useState(false)
       const fd = new FormData()
       fd.append('photo', file)
 
+      const consent = await fetch('/api/consent', {
+
+        method: 'POST',
+
+        headers: { 'content-type': 'application/json' },
+
+        body: JSON.stringify({ agree: photoConsent }),
+
+      })
+
+      if (!consent.ok) throw new Error('consent')
+
+
       const response = await fetch('/api/validate-photo?mode=coloringbook', {
         method: 'POST',
         body: fd,
@@ -128,6 +159,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
       if (data.valid) {
         setPhotoValid(true)
         setPhotoUrl(data.photoUrl)
+        setPhotoPath(data.photoPath)
       } else {
         setPhotoValid(false)
         setPhotoError(data.error || 'Please upload a clear photo of a child.')
@@ -144,6 +176,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
     setPhotoValid(null)
     setPhotoError('')
     setPhotoUrl(null)
+    setPhotoPath(null)
     const input = document.getElementById('photo-input') as HTMLInputElement
     if (input) input.value = ''
   }
@@ -156,15 +189,21 @@ const [paymentLoading, setPaymentLoading] = useState(false)
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          orderId: savedOrderId,
           childName: formData.childName,
           age: formData.age,
           interests: formData.interests.join(', '),
           mode: formData.mode,
-          photoUrl: photoUrl,
+          pageCount: formData.pageCount,
+          gender: formData.gender,
+          dedication: formData.dedication,
+          email: formData.email,
+          photoPath,
         }),
       })
       const data = await response.json()
       if (data.success) {
+        setSavedOrderId(data.orderId || null)
         setPreviewData({ title: data.title, pages: data.pages, illustrations: data.illustrations })
         setStep(3.5)
       } else {
@@ -193,8 +232,10 @@ const [paymentLoading, setPaymentLoading] = useState(false)
           storyLength: String(formData.pageCount),
           deliveryType: 'digital',
           dedication: formData.dedication,
-          userId: user?.id,
-          photoUrl: photoUrl,
+          bookType: 'coloringbook',
+          mode: formData.mode,
+          pageCount: formData.pageCount,
+          photoPath,
           email: formData.email,
         }),
       })
@@ -205,7 +246,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
         return
       }
 
-      console.log('Order created:', { orderId: orderData.orderId, razorpayOrderId: orderData.razorpayOrderId })
+      setSavedOrderId(orderData.orderId)
 
       // 2. Open Razorpay checkout modal
       const options = {
@@ -220,29 +261,19 @@ const [paymentLoading, setPaymentLoading] = useState(false)
           setStatus('generating')
           setStep(4)
           try {
-            const verifyRes = await fetch('/api/verify-colorbook-payment', {
+            const verifyRes = await fetch('/api/verify-payment', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                orderId: orderData.orderId,
-                childName: formData.childName,
-                age: formData.age,
-                interests: formData.interests.join(', '),
-                mode: formData.mode,
-                pageCount: formData.pageCount,
-                dedication: formData.dedication,
-                userId: user?.id,
-                photoUrl: photoUrl,
               }),
             })
             const verifyData = await verifyRes.json()
             if (verifyData.success) {
-              setStatus('complete')
-              setStory(verifyData.story)
-              setIllustrations(verifyData.illustrations || [])
+              // The server makes the book now; useBookStatus shows progress.
+              setSavedOrderId(verifyData.orderId)
             } else {
               setStatus('error')
             }
@@ -266,43 +297,16 @@ const [paymentLoading, setPaymentLoading] = useState(false)
 
       const rzp = new window.Razorpay(options)
       rzp.on('payment.failed', (response: any) => {
-        console.log('Razorpay payment failed:', response.error)
+        console.error('Razorpay payment failed')
         alert(`Oops! Something went wrong.\n${response.error?.description || 'Payment Failed'}`)
         setPaymentLoading(false)
       })
       rzp.open()
       setPaymentLoading(false)
     } catch (err) {
-      console.log('Payment error:', err)
+      console.error('Payment failed', err instanceof Error ? err.message : '')
       alert('Payment failed. Please try again.')
       setPaymentLoading(false)
-    }
-  }
-
-  const handleSubmit = async () => {
-    setStatus('generating')
-    setStep(4)
-    try {
-      const response = await fetch('/api/generate-learning-book', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          interests: formData.interests.join(', '),
-          userId: user?.id,
-          photoUrl: photoUrl,
-        }),
-      })
-      const data = await response.json()
-      if (data.success) {
-        setStatus('complete')
-        setStory(data.story)
-        setIllustrations(data.illustrations || [])
-      } else {
-        setStatus('error')
-      }
-    } catch {
-      setStatus('error')
     }
   }
 
@@ -415,7 +419,11 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                   </span>
                 </label>
 
-                <div onClick={() => document.getElementById('photo-input')?.click()} className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${photoPreview ? photoValid === true ? 'border-green-400 bg-green-50' : photoValid === false ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50' : 'border-amber-300 bg-amber-50 hover:border-amber-400 hover:bg-amber-100'}`}>
+                <label className="flex items-start gap-2 text-sm text-amber-900 mb-2">
+                  <input type="checkbox" className="mt-1" checked={photoConsent} onChange={(e) => setPhotoConsent(e.target.checked)} />
+                  <span>I&apos;m {formData.childName || 'the child'}&apos;s parent or guardian and I agree to this use of their photo. It is deleted within 7 days. <a href="/privacy" className="underline">Privacy</a></span>
+                </label>
+                <div onClick={() => (photoConsent ? document.getElementById('photo-input')?.click() : setPhotoError('Please tick the parent or guardian box first.'))} className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${photoPreview ? photoValid === true ? 'border-green-400 bg-green-50' : photoValid === false ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50' : 'border-amber-300 bg-amber-50 hover:border-amber-400 hover:bg-amber-100'}`}>
                   <input type="file" id="photo-input" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
 
                   {photoPreview ? (
@@ -547,8 +555,8 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                     <div className="text-xs text-amber-600">{COLORBOOK_PLAN.desc}</div>
                   </div>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="fredoka text-xl text-green-600">{COLORBOOK_PLAN.price}</span>
-                    {COLORBOOK_PLAN.originalPrice && <span className="text-sm text-amber-400 line-through">{COLORBOOK_PLAN.originalPrice}</span>}
+                    <span className="fredoka text-xl text-green-600">{colorPrice.price}</span>
+                    {colorPrice.originalPrice && <span className="text-sm text-amber-400 line-through">{colorPrice.originalPrice}</span>}
                   </div>
                 </div>
               </div>
@@ -559,7 +567,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                   <div className="flex justify-between"><span className="text-amber-600">Child</span><span className="font-bold text-amber-900">{formData.childName}, {formData.age}</span></div>
                   <div className="flex justify-between"><span className="text-amber-600">Book Type</span><span className="font-bold text-amber-900">Coloring Book ({formData.mode.toUpperCase()})</span></div>
                   <div className="flex justify-between"><span className="text-amber-600">Length</span><span className="font-bold text-amber-900">{formData.pageCount} pages</span></div>
-                  <div className="flex justify-between"><span className="text-amber-600">Total</span><span className="font-bold text-amber-900">{COLORBOOK_PLAN.price}</span></div>
+                  <div className="flex justify-between"><span className="text-amber-600">Total</span><span className="font-bold text-amber-900">{colorPrice.price}</span></div>
                 </div>
               </div>
 
@@ -655,7 +663,7 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                   disabled={paymentLoading}
                   className={`w-full py-4 rounded-xl fredoka text-lg transition-all ${paymentLoading ? 'bg-amber-200 text-amber-400 cursor-not-allowed' : 'btn-primary cursor-pointer'}`}
                 >
-                  {paymentLoading ? 'Processing...' : `Pay ${COLORBOOK_PLAN.price} — Digital PDF 🖨️`}
+                  {paymentLoading ? 'Processing...' : `Pay ${colorPrice.price} — Digital PDF 🖨️`}
                 </button>
 
                 <button
@@ -697,6 +705,23 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                     <div className="absolute top-0 left-0 h-full w-1/2 bg-amber-400 rounded-full animate-pulse" style={{ animationDuration: '2s', width: '100%' }}></div>
                   </div>
                 </div>
+                <p className="text-amber-700 text-sm mt-6 max-w-sm mx-auto" data-testid="safe-to-close">
+                  Payment received. It is safe to close this page: we will email you when the book is ready, and it will be in My books.
+                </p>
+              </div>
+            )}
+
+            {status === 'failed' && savedOrderId && (
+              <div className="text-center py-16" data-testid="generation-failed">
+                <div className="text-5xl mb-4">🛠️</div>
+                <h2 className="fredoka text-2xl text-amber-900 mb-3">We hit a snag making the book</h2>
+                <p className="text-amber-700 mb-6">Your payment is safe. Press the button to try again; nothing is charged twice.</p>
+                <button
+                  onClick={async () => { if (await retryBook(savedOrderId)) setStatus('generating') }}
+                  className="px-8 py-3 rounded-xl fredoka text-lg btn-secondary"
+                >
+                  Try again
+                </button>
               </div>
             )}
 
@@ -707,7 +732,8 @@ const [paymentLoading, setPaymentLoading] = useState(false)
                 illustrations={illustrations}
                 childName={formData.childName}
                 mode={formData.mode}
-                onRestart={() => { setStep(1); setStatus(''); setStory(null); setIllustrations([]); setPreviewData(null); }}
+                orderId={savedOrderId}
+                onRestart={() => { setStep(1); setStatus(''); setStory(null); setIllustrations([]); setPreviewData(null); setSavedOrderId(null); }}
               />
             )}
 
@@ -732,6 +758,7 @@ function ColoringBookViewer({
   illustrations,
   childName,
   mode,
+  orderId,
   onRestart,
 }: {
   title: string
@@ -739,29 +766,18 @@ function ColoringBookViewer({
   illustrations: string[]
   childName: string
   mode: 'abc' | '123'
+  orderId: string | null
   onRestart: () => void
 }) {
   const [current, setCurrent] = useState(0)
   const [downloading, setDownloading] = useState(false)
 
   const handleDownload = () => {
-    // We already generated the PDF in the background during handleSubmit.
-    // However, to keep it simple, we can just point to the orders page 
-    // or we'd need to return the pdfUrl from the generate API.
-    // Let's implement a direct PDF generation trigger here as a fallback:
     setDownloading(true)
-    fetch('/api/generate-coloring-pdf', {
+    fetch('/api/generate-pdf', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        pages,
-        illustrations,
-        childName,
-        dedication: '',
-        orderId: Date.now().toString(),
-        mode,
-      }),
+      body: JSON.stringify({ orderId }),
     })
     .then(r => r.json())
     .then(data => {

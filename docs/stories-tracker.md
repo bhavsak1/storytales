@@ -32,33 +32,33 @@
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
 | S1 | Local dev stack, test harness and CI | — | L | | Done |
-| S2 | Lock down data, storage and APIs | S1 | L | | Todo |
-| S3 | Payment-safe book generation | S2 | XL | OI-03 | Todo |
-| S4 | Cost tracking and pricing config | S3 | M | OI-01 | Todo |
+| S2 | Lock down data, storage and APIs | S1 | L | | In review |
+| S3 | Payment-safe book generation | S2 | XL | OI-03 | In review |
+| S4 | Cost tracking and pricing config | S3 | M | OI-01 | In review |
 
 ### Epic 1: The v2 storefront
 
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
-| S5 | v2 design system and site shell | S1 | L | OI-02 | Todo |
-| S6 | Home: the sentence is the order form | S5 | L | | Todo |
-| S7 | Guest preview flow | S2, S6 | L | | Todo |
-| S8 | Checkout, reader and My books | S3, S7 | XL | OI-04 | Todo |
+| S5 | v2 design system and site shell | S1 | L | OI-02 | In review |
+| S6 | Home: the sentence is the order form | S5 | L | | In review |
+| S7 | Guest preview flow | S2, S6 | L | | In review |
+| S8 | Checkout, reader and My books | S3, S7 | XL | OI-04 | In review |
 
 ### Epic 2: Flavours
 
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
-| S9 | Flavour framework + Helper books | S8 | L | OI-05, OI-06 | Todo |
-| S10 | StoryGennie Post | S9 | L | OI-07 | Todo |
-| S11 | Heritage edition | S9 | XL | OI-08, OI-09 | Todo |
-| S12 | International: currency, payments, regions | S11 | XL | OI-10, OI-11 | Todo |
+| S9 | Flavour framework + Helper books | S8 | L | OI-05, OI-06 | In review |
+| S10 | StoryGennie Post | S9 | L | OI-07 | In review |
+| S11 | Heritage edition | S9 | XL | OI-08, OI-09 | In review |
+| S12 | International: currency, payments, regions | S11 | XL | OI-10, OI-11 | In review |
 
 ### Epic 3: Relaunch
 
 | ID | Story | Depends on | Size | Open items | Status |
 |---|---|---|---|---|---|
-| S13 | Showcase, analytics and launch checklist | S8 (min) | M | | Todo |
+| S13 | Showcase, analytics and launch checklist | S8 (min) | M | | In review |
 
 S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; flavours follow.
 
@@ -195,7 +195,7 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 
 **Goal:** sell in USD, GBP and EUR with region-aware stories.
 
-**Scope:** region and currency switcher; `/us` and `/uk` landing pages; Stripe (or Razorpay international) alongside Razorpay INR; region packs (names, family words, places, festivals, spelling); 3–4 house illustration styles chosen by region; COPPA/GDPR consent and privacy text.
+**Scope:** region and currency switcher; `/us` and `/uk` landing pages; Razorpay international for USD/GBP/EUR alongside Razorpay INR (owner, 29 Nov 2026: no Stripe yet); region packs (names, family words, places, festivals, spelling); 3–4 house illustration styles chosen by region; COPPA/GDPR consent and privacy text.
 
 **Acceptance:** a US visitor sees USD, pays by card, and gets a US-English book in the region's default style.
 
@@ -228,3 +228,14 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 | 28 Nov 2026 | Tracker created from the Stories doc. 13 stories S1–S13, backlog BL-1 to BL-7 |
 | 28 Nov 2026 | S1 Done (owner merged PR #1) |
 | 28 Nov 2026 | Approved v2 screens exported to `docs/screens/` (22 screens) |
+| 28 Nov 2026 | S3 scope: `/api/generate` removed (replaced by `/api/orders/<id>/retry`); in tests and local dev the job runs in-process (`INNGEST_INLINE=1`) because the Inngest dev server isn't in CI yet |
+| 28 Nov 2026 | S2 scope: the browser-sent "book ready" email moved server-side now (it was an open email relay), `/api/send-email` removed; colouring-book verify/generate/PDF routes merged into the storybook ones. S3 still moves generation to the webhook + Inngest |
+| 28 Nov 2026 | S5 In review. Fonts self-hosted via fontsource; v1 pages keep Google Fonts until S6–S8 replace them. Added AA-safe "strong" vermilion and green for small text. Policy pages are drafts pending OI-02 |
+| 28 Nov 2026 | S6 In review. Post band, Helpers and Heritage cards show "soon" until S9–S11 (no "Send a story by Post" button yet). Shelf reads `lib/showcase.ts`, empty until S13 adds real books, so the heading reads "Their book goes on this shelf." "No sign-up to peek" and "gift it on WhatsApp" left out of the home copy until S7/S8 make them true. The CTA carries the sentence into today's /create page; S7 replaces that with the guest preview |
+| 28 Nov 2026 | S7 In review. Consent is now required before any photo upload on every page, so the v1 /create and /create-colorbook pages gained a parent/guardian checkbox too. The preview's "turn the page" corner goes to today's /create checkout until S8 builds "This book belongs to". "Email me the link" sends a signed link (new env `PREVIEW_LINK_SECRET`). Painting progress is per page (writing, then page 1 of 2, 2 of 2), not a seconds countdown |
+| 28 Nov 2026 | S8 In review. Referral (OI-04 lean): same discount both sides, amount in the `prices` table (`referral_discount`, seeded ₹10, owner to set). Sign-in at checkout uses a 6-digit email code (new Supabase email templates) or Google; the guest's preview is claimed by the account. My books moved to `/books` (`/orders` redirects). Read-aloud is English only: Hindi reading waits until books have Hindi text (S11). The making screen shows real steps (story, pictures, PDF), not per-page counts |
+| 28 Nov 2026 | S9 In review. Topic prompt templates, questions and book extras are editable in the `topics` table; the safety rules (calm, never shaming, no medical claims, use the family's words) are fixed in code and always wrap the template. OI-05 lean: no expert is named anywhere until the owner has one (mockup's "Reviewed by [EXPERT NAME]" left out). OI-06 lean: no "7 stars unlocks a bonus chapter". Helper books use the storybook price for now (no separate Helper price row). The Helper home card and the header link now go to `/helpers`. A full Helper book is checked for the family's words and gets one retry if they are missing |
+| 28 Nov 2026 | S10 In review. OI-07 lean: email only; a WhatsApp channel sits behind the same delivery interface with no provider yet. A post is a storybook order (flavour `post`) plus a `post_deliveries` row; occasions are `post` topics. The parent can edit to/from, note, email and time (or cancel) until it is sent; edits don't rewrite the book. The optional voice note is not built (feature flag item left for later). If the book isn't ready at the delivery time, it goes as soon as it is (checked every 5 minutes for an hour). Posts use the storybook price |
+| 28 Nov 2026 | S11 In review. OI-08 lean: Hindi, Gujarati, Tamil. OI-09: no TTS provider chosen; read-along uses the device's own voices (hi-IN, gu-IN, ta-IN) or the grandparent's recording, so no TTS budget yet; glossaries and the prompt still need a native-speaker review per language. Heritage is priced and paid in ₹ via Razorpay until S12 adds $/£/€ and Stripe ("Price in $" and "Nani can buy it in ₹" left out). Parents can edit any line on the free preview and on the finished book (the PDF is bound again). New dependency `@sparticuz/chromium` for headless Chromium on Vercel |
+| 29 Nov 2026 | S12 In review. Owner decision: Razorpay only (international payments for USD/GBP/EUR); Stripe comes later as its own change, so OI-10's Stripe lean is set aside. Regions: India, US, UK, Europe, from the switcher's cookie or the visitor's country (`proxy.ts`). A region's currency is used only once the owner sets a live price for it in `prices` (new USD/GBP/EUR rows start as coming soon), otherwise it is charged in ₹. An order keeps the currency it was previewed in. Friend's codes and credits stay ₹ only. OI-11 lean: light region packs (spelling, setting, family words, festivals, default art style); fuller packs after India is proven. 4 house styles (Soft Watercolour, Folk Bright, Modern Bold, Nordic Calm), parent picks on the photo sheet; India + Soft Watercolour keep the old prompts exactly. Photo consent is worded per law (DPDP, COPPA, UK GDPR, GDPR) and saved with the law. Google Analytics is not loaded for UK/EU visitors until a consent banner exists. Site copy stays one English; only books change spelling |
+| 29 Nov 2026 | S13 In review. Showcase books can't be made in the cloud with mock AI, so S13 builds the shelf: the owner makes 4–6 real books on production and shelves each from /admin, ticking that the parent said yes (`showcase_books`); a shelved book is readable by anyone at /read/<id>, without the PDF or recorded voices. The shelf stays empty ("Their book goes on this shelf.") until then. Funnel: GA4 events `start_preview`, `preview_ready`, `begin_checkout`, `purchase` (no names, emails or ids), plus a database funnel on /admin. Error monitoring without a paid service: `instrumentation.ts` and `app/error.tsx` report scrubbed errors to `error_events` and the logs, shown on /admin, with at most one owner email per route per hour. Structured data: Organization/WebSite (all pages) and FAQPage (/questions); robots blocks the private flow pages. Launch checklist and 30-second video script in `docs/launch/`. The real ₹ production purchase (acceptance) is the owner's step 6 in the checklist |
