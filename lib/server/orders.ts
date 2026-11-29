@@ -62,12 +62,13 @@ const COLUMNS =
 /** The order, only if it belongs to this user. */
 export async function getOwnOrder(userId: string, orderId: unknown): Promise<OrderRow | null> {
   if (typeof orderId !== 'string' || !/^[0-9a-f-]{36}$/i.test(orderId)) return null
-  const { data } = await getAdminClient()
+  const { data, error } = await getAdminClient()
     .from('orders')
     .select(COLUMNS)
     .eq('id', orderId)
     .eq('user_id', userId)
     .maybeSingle()
+  if (error) console.error('getOwnOrder failed:', error.message)
   return (data as OrderRow | null) ?? null
 }
 

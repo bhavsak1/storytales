@@ -28,5 +28,7 @@ export default defineConfig({
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // In CI, show the server's own log (requests, status codes, errors) next to failures.
+    stdout: process.env.CI ? 'pipe' : 'ignore',
   },
 })

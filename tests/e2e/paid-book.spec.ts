@@ -166,7 +166,7 @@ test('a bad checkout signature does not mark the order paid', async ({ request }
 test('a failed book can be retried by its owner and reuses saved work', async ({ request }) => {
   const { headers } = await signIn(PARENT)
   const { order } = await previewAndOrder(request, headers)
-  const { body, signature } = webhook(order.razorpayOrderId, 'pay_retry', order.amount)
+  const { body, signature } = webhook(order.razorpayOrderId, `pay_retry_${order.orderId}`, order.amount)
   await request.post('/api/razorpay/webhook', { headers: { 'content-type': 'application/json', 'x-razorpay-signature': signature }, data: body })
   await waitForStatus(order.orderId, 'ready')
 
