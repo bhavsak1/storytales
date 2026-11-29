@@ -1,6 +1,6 @@
 // Full storybook generation for a paid order. Called only after the server has
 // checked the owner and the payment (see claimForGeneration).
-import { getFal } from '@/lib/providers'
+import { getFal, type FalLike } from '@/lib/providers'
 import {
   StoryPage,
   resolvePageCount,
@@ -52,6 +52,58 @@ export function illustrationRequest(
             num_inference_steps: 4,
           },
     },
+  }
+}
+
+/** True when fal refused the request itself (HTTP 422), so retrying the same input won't help. */
+export function isFalRejection(e: unknown): boolean {
+  return !!e && typeof e === 'object' && (e as { status?: unknown }).status === 422
+}
+
+/** The reason fal gave, trimmed and without the prompt or any URL, safe to log. */
+export function falRejectionDetail(e: unknown): { type?: string; loc?: unknown; msg: string }[] | undefined {
+  const detail = (e as { body?: { detail?: unknown } } | null)?.body?.detail
+  if (typeof detail === 'string') return [{ msg: detail.slice(0, 300) }]
+  if (!Array.isArray(detail)) return undefined
+  return detail.slice(0, 5).map((x: { type?: unknown; loc?: unknown; msg?: unknown }) => ({
+    type: typeof x?.type === 'string' ? x.type : undefined,
+    loc: Array.isArray(x?.loc) ? x.loc.filter((l) => typeof l === 'string' || typeof l === 'number') : undefined,
+    msg: String(x?.msg ?? '').replace(/https?:\/\/\S+/g, '[url]').slice(0, 300),
+  }))
+}
+
+/**
+ * Paint one page. If fal refuses the photo request, try once more as a plain
+ * illustration without the photo; if that is refused too, return null so the
+ * page is printed without a picture. Network and server errors still throw,
+ * so the job's own retries handle them.
+ */
+export async function paintPage(
+  fal: FalLike,
+  meter: CostMeter,
+  sceneDesc: string,
+  photoUrl: string | null,
+  look: { region?: RegionCode; style?: ArtStyle | null } = {}
+): Promise<string | null> {
+  const req = illustrationRequest(sceneDesc, photoUrl, look)
+  try {
+    const r = await fal.subscribe(req.model, req.opts)
+    meter.images(req.model, 1)
+    return r.data.images[0]?.url ?? null
+  } catch (e) {
+    if (!isFalRejection(e)) throw e
+    console.error('Picture request refused:', JSON.stringify({ model: req.model, detail: falRejectionDetail(e) }))
+    if (!photoUrl) return null
+  }
+  const plain = illustrationRequest(sceneDesc, null, look)
+  try {
+    const r = await fal.subscribe(plain.model, plain.opts)
+    meter.images(plain.model, 1)
+    return r.data.images[0]?.url ?? null
+  } catch (e) {
+    if (!isFalRejection(e)) throw e
+    console.error('Picture request refused:', JSON.stringify({ model: plain.model, detail: falRejectionDetail(e) }))
+    return null
   }
 }
 
@@ -132,33 +184,36 @@ export async function illustrateStorybook(order: OrderRow, storyId: string): Pro
 
   const photoUrl = d.photoPath ? await signedPhotoUrl(d.photoPath) : null
   const fal = await getFal()
-  const urls = await Promise.all(
+  const meter = new CostMeter('book')
+  const painted = await Promise.all(
     targets.map(async (page) => {
       const reused = previewImages.get(page.page)
       if (reused) return reused
-      const req = illustrationRequest(extractSceneDescription(page.scene) ?? '', photoUrl, {
+      return paintPage(fal, meter, extractSceneDescription(page.scene) ?? '', photoUrl, {
         region: order.region,
         style: order.art_style,
       })
-      const r = await fal.subscribe(req.model, req.opts)
-      return r.data.images[0].url
     })
   )
-
-  const meter = new CostMeter('book')
-  meter.images(photoUrl ? 'wan/v2.6/image-to-image' : 'fal-ai/flux/schnell', targets.filter((p) => !previewImages.get(p.page)).length)
   await meter.save(order.id)
 
+  // A page whose picture was refused is left without one (the PDF already
+  // handles text-only pages) instead of failing the whole paid book.
+  const rows = targets
+    .map((page, i) => ({ page, url: painted[i] }))
+    .filter((r): r is { page: StoryPage; url: string } => !!r.url)
+  if (rows.length === 0 && targets.length > 0) throw new Error('No pictures could be made for this book')
+
   const { error } = await admin.from('illustrations').insert(
-    urls.map((url, i) => ({
+    rows.map(({ page, url }) => ({
       order_id: order.id,
       story_id: storyId,
-      page_number: targets[i].page,
+      page_number: page.page,
       image_url: url,
-      prompt_used: extractSceneDescription(targets[i].scene) ?? '',
+      prompt_used: extractSceneDescription(page.scene) ?? '',
       status: 'complete',
     }))
   )
   if (error) throw new Error('Could not save illustrations')
-  return urls.length
+  return rows.length
 }

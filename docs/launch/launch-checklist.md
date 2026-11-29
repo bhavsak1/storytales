@@ -26,6 +26,9 @@ Production **and** Preview, unless noted. Never put a server key in a `NEXT_PUBL
 
 - [ ] Razorpay Dashboard → Webhooks: `https://storygennie.com/api/razorpay/webhook`, events `payment.captured` and `order.paid`, secret = `RAZORPAY_WEBHOOK_SECRET`
 - [ ] Inngest: app synced at `https://storygennie.com/api/inngest`; functions listed: book generation, child-photo cleanup (daily 3 AM IST), Post delivery
+  - Keys come from the Inngest **Production** environment (Event Key and Signing Key), not a branch or dev environment.
+  - In the Inngest Vercel integration, set the path to `/api/inngest`, the custom production domain to `storygennie.com`, and the deployment protection key to Vercel's "Protection Bypass for Automation" secret.
+  - If the app still doesn't appear after a redeploy, register it by hand from PowerShell: `Invoke-RestMethod -Method Put -Uri "https://storygennie.com/api/inngest"`. It should say "Successfully registered".
 - [ ] Razorpay international payments enabled (only when you set $/£/€ prices, S12)
 
 ## 3. Supabase (project `storytales` only)
