@@ -102,7 +102,7 @@ test('a family link opens the book without signing in, and nothing else', async 
 
 test('a referral code takes the same amount off for both sides', async ({ page, browser }) => {
   const db = serviceClient()
-  const { data: price } = await db.from('prices').select('amount_minor').eq('product', 'storybook_digital').single()
+  const { data: price } = await db.from('prices').select('amount_minor').eq('product', 'storybook_digital').eq('currency', 'INR').single()
   const { data: ref } = await db.from('prices').select('amount_minor').eq('product', 'referral_discount').single()
   const full = price!.amount_minor
   const off = ref!.amount_minor

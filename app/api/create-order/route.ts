@@ -5,6 +5,8 @@ import { getRequestUser, unauthorized } from '@/lib/server/auth'
 import { parseOrderInput } from '@/lib/server/order-input'
 import { getOwnOrder } from '@/lib/server/orders'
 import { quote } from '@/lib/server/referrals'
+import { getPrices } from '@/lib/server/prices'
+import { currencyFor, regionFromRequest } from '@/lib/server/region'
 
 // Creates the Razorpay order for a draft or previewed order. Pass the
 // `orderId` from the preview so the paid book reuses the preview pages.
@@ -18,12 +20,17 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const input = await parseOrderInput(body, user.id, user.email)
+    const existing = body.orderId ? await getOwnOrder(user.id, body.orderId) : null
+    // S12: a previewed order keeps the currency it was quoted in; a new order
+    // (the v1 pages) takes the visitor's region. Colouring books stay in ₹.
+    const currency =
+      existing?.currency ??
+      (body.bookType === 'coloringbook' ? 'INR' : currencyFor(regionFromRequest(request), await getPrices()))
+    const input = await parseOrderInput(body, user.id, user.email, currency)
     if (!input.child_name) return NextResponse.json({ error: 'Child name is required.' }, { status: 400 })
 
     const admin = getAdminClient()
     let orderId: string
-    const existing = body.orderId ? await getOwnOrder(user.id, body.orderId) : null
     if (existing) {
       if (!['draft', 'previewed'].includes(existing.status)) {
         return NextResponse.json({ error: 'This order is already paid.' }, { status: 409 })
@@ -56,7 +63,7 @@ export async function POST(request: Request) {
 
     // The price comes from the prices table; a friend's code (first book) or
     // an earned credit come off it. Both are checked on the server.
-    const q = await quote(user.id, input.amount, body.referralCode, orderId)
+    const q = await quote(user.id, input.amount, body.referralCode, orderId, currency)
     const { error: priceError } = await admin
       .from('orders')
       .update({
@@ -71,7 +78,8 @@ export async function POST(request: Request) {
 
     const razorpayOrder = await getRazorpay().orders.create({
       amount: q.total,
-      currency: 'INR',
+      // Razorpay international payments take USD, GBP and EUR in cents/pence.
+      currency,
       receipt: `SG-${orderId.substring(0, 36)}`,
       notes: { orderId },
     })

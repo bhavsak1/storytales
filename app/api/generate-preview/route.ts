@@ -10,6 +10,9 @@ import { cleanPostAnswers, deliveryProblem, validEmail, zonedToUtc } from '@/lib
 import { getAdminClient } from '@/lib/server/admin'
 import type { FlavourFields } from '@/lib/server/preview'
 import { cleanHeritageAnswers } from '@/lib/heritage'
+import { REGIONS, isArtStyle } from '@/lib/regions'
+import { currencyFor, regionFromRequest } from '@/lib/server/region'
+import { getPrices } from '@/lib/server/prices'
 
 // Long enough for Claude plus two paintings.
 export const maxDuration = 300
@@ -61,7 +64,12 @@ export async function POST(request: Request) {
       if (!heritage) return NextResponse.json({ error: 'Please pick a family language.' }, { status: 400 })
       extra = { flavour: 'heritage', topic_slug: null, theme: heritage.moment || 'a day together', interests: heritage.together, details: { heritage } }
     }
-    const orderId = await createDraftOrder(body, user.id, user.email, extra)
+    // S12: the region (switcher cookie or country) fixes the currency, the
+    // spelling and setting, and the default art style for this book.
+    const region = regionFromRequest(request)
+    const artStyle = isArtStyle(body.artStyle) ? body.artStyle : REGIONS[region].defaultStyle
+    const place = { region, currency: currencyFor(region, await getPrices()), artStyle }
+    const orderId = await createDraftOrder(body, user.id, user.email, extra, place)
     if (!orderId) throw new Error('Could not create order')
     if (post && deliverAt) {
       const { error } = await getAdminClient().from('post_deliveries').insert({
@@ -86,6 +94,8 @@ export async function POST(request: Request) {
       flavour: helper ? 'helper' : heritage ? 'heritage' : 'story',
       helper,
       heritage,
+      region,
+      artStyle,
     }
     const run = async () => paintPreview(orderId, input, photoPath ? await signedPhotoUrl(photoPath) : null)
 

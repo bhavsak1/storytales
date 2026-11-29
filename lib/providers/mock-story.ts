@@ -49,25 +49,42 @@ function heritageLang(text: string): string | null {
   return text.match(/bilingual (Hindi|Gujarati|Tamil) \+ English story/)?.[1] ?? null
 }
 
-function fillLine(line: string, n: number, name: string, fam: { word?: string; comfort?: string; lang?: string | null } = {}): Record<string, unknown> {
+// S12: the prompt's REGION note picks spelling and setting, so tests can see it arrived.
+type MockRegion = { parent: string; favourite: string; place: string }
+function regionOf(text: string): MockRegion | null {
+  const m = text.match(/The family lives in (the United States|the United Kingdom|Europe)\./)
+  if (!m) return null
+  if (m[1] === 'the United States') return { parent: 'Mom', favourite: 'favorite', place: 'a sunny backyard' }
+  return { parent: 'Mum', favourite: 'favourite', place: m[1] === 'Europe' ? 'a town square' : 'a back garden' }
+}
+
+function fillLine(
+  line: string,
+  n: number,
+  name: string,
+  fam: { word?: string; comfort?: string; lang?: string | null; region?: MockRegion | null } = {}
+): Record<string, unknown> {
   const page: Record<string, unknown> = { page: n }
+  const region = fam.lang ? null : fam.region
   const textOnly = line.includes('text only page')
   const lang = fam.lang
   if (lang && HERITAGE_LINES[lang]) Object.assign(page, HERITAGE_LINES[lang](name, n))
   page.text = fam.word
     ? `${name} said "${fam.word}" on page ${n}${fam.comfort ? ` and held ${fam.comfort} close` : ''}. Step by step, it went well.`
-    : `${name} smiled on page ${n} and found a little surprise.`
+    : region
+      ? `${name} smiled at ${region.parent} on page ${n} and found a ${region.favourite} surprise.`
+      : `${name} smiled on page ${n} and found a little surprise.`
   if (/"scene":\s*\{/.test(line)) {
     page.scene = textOnly
       ? 'text only page — no illustration'
       : {
-          description: `${name} in a sunny Indian courtyard, page ${n}, warm colours`,
+          description: `${name} in ${region ? region.place : 'a sunny Indian courtyard'}, page ${n}, warm colours`,
           speech_bubble: { speaker: name, line: 'Look at this!' },
         }
   } else {
     page.scene = textOnly
       ? 'text only page — no illustration'
-      : `${name} in a sunny Indian courtyard, page ${n}, warm colours`
+      : `${name} in ${region ? region.place : 'a sunny Indian courtyard'}, page ${n}, warm colours`
   }
   for (const key of ['letter', 'number', 'word']) {
     if (line.includes(`"${key}"`)) {
@@ -81,7 +98,7 @@ function fillLine(line: string, n: number, name: string, fam: { word?: string; c
 export function mockClaudeText(params: CreateParams): string {
   const text = promptText(params)
   const name = childName(text)
-  const fam = { ...familyTags(text), lang: heritageLang(text) }
+  const fam = { ...familyTags(text), lang: heritageLang(text), region: regionOf(text) }
 
   if (hasImage(params)) {
     if (text.includes('is_valid')) {

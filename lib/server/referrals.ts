@@ -62,11 +62,31 @@ async function hasPaidBefore(userId: string, exceptOrderId?: string): Promise<bo
   return (data?.length ?? 0) > 0
 }
 
-/** What this parent pays for a book at `price`, with any code or credit. */
-export async function quote(userId: string, price: number, rawCode: unknown, orderId?: string): Promise<Quote> {
+/**
+ * What this parent pays for a book at `price`, with any code or credit.
+ * Codes and credits are in ₹, so they apply to ₹ orders only (S12).
+ */
+export async function quote(
+  userId: string,
+  price: number,
+  rawCode: unknown,
+  orderId?: string,
+  currency = 'INR'
+): Promise<Quote> {
   const admin = getAdminClient()
-  const amount = await referralDiscount()
   const code = normaliseCode(rawCode) || null
+  if (currency !== 'INR') {
+    return {
+      price,
+      codeDiscount: 0,
+      credit: 0,
+      creditId: null,
+      total: price,
+      code: null,
+      codeNote: code ? 'Friend’s codes work on ₹ books for now.' : null,
+    }
+  }
+  const amount = await referralDiscount()
   let codeDiscount = 0
   let codeNote: string | null = null
 

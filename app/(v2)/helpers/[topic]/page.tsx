@@ -3,13 +3,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Shell } from '@/app/components/v2'
 import { WEEK, withChild } from '@/lib/helpers'
-import { formatPrice } from '@/lib/pricing'
 import { site } from '@/lib/site'
 import { getPrices } from '@/lib/server/prices'
+import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { getTopic, getTopics } from '@/lib/server/topics'
 import { HelperAsk } from './HelperAsk'
 
-export const revalidate = 3600
 
 export async function generateStaticParams() {
   return (await getTopics('helper')).map((t) => ({ topic: t.slug }))
@@ -31,8 +30,9 @@ export default async function HelperTopicPage({ params }: { params: Promise<{ to
   const { topic: slug } = await params
   const [topic, prices] = await Promise.all([getTopic(slug), getPrices()])
   if (!topic) notFound()
-  const digital = prices.find((p) => p.product === 'storybook_digital' && p.currency === 'INR' && !p.coming_soon)
-  const priceLabel = digital ? formatPrice(digital.amount_minor, digital.currency) : null
+  // S12: in the visitor's region's currency (₹ until that currency has a live price).
+  const digital = storyPriceFrom(await getRegion(), prices)
+  const priceLabel = digital ? digital.label : null
 
   const schema = {
     '@context': 'https://schema.org',
@@ -41,7 +41,7 @@ export default async function HelperTopicPage({ params }: { params: Promise<{ to
     description: topic.summary,
     brand: { '@type': 'Brand', name: site.name },
     url: `${site.url}/helpers/${topic.slug}`,
-    ...(digital ? { offers: { '@type': 'Offer', price: (digital.amount_minor / 100).toFixed(2), priceCurrency: digital.currency, availability: 'https://schema.org/InStock' } } : {}),
+    ...(digital ? { offers: { '@type': 'Offer', price: (digital.amountMinor / 100).toFixed(2), priceCurrency: digital.currency, availability: 'https://schema.org/InStock' } } : {}),
   }
 
   return (

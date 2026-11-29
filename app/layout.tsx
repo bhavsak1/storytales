@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './fonts'
 import './globals.css'
-import { GoogleAnalytics } from '@next/third-parties/google'
+import { RegionAnalytics } from '@/app/components/RegionAnalytics'
 import { site } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className="h-full antialiased scroll-smooth" data-scroll-behavior="smooth">
       <body className="min-h-full flex flex-col">
         {children}
-        {process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
+        {process.env.NEXT_PUBLIC_GA_ID && <RegionAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
       </body>
     </html>
   )

@@ -15,6 +15,7 @@ interface Row {
   status: string
   payment_status: string
   amount: number
+  currency: string | null
 }
 
 interface CostTotal {
@@ -28,6 +29,14 @@ interface CostTotal {
 
 const inr = (paise: number) => formatPrice(Math.round(paise))
 const usdToPaise = (usd: number) => usd * config.costs.usdToInr * 100
+// S12: $/£/€ orders are shown in ₹ at the rough rates in lib/config.ts.
+const RATE: Record<string, number> = {
+  INR: 1,
+  USD: config.costs.usdToInr,
+  GBP: config.costs.gbpToInr,
+  EUR: config.costs.eurToInr,
+}
+const toPaise = (minor: number, currency: string | null) => minor * (RATE[currency ?? 'INR'] ?? 1)
 
 // Owner only. Orders, status, cost, revenue and margin. No child or parent
 // details are shown.
@@ -40,7 +49,7 @@ export default async function AdminPage() {
   const [{ data: orders }, { data: totals }, { data: photoCosts }] = await Promise.all([
     db
       .from('orders')
-      .select('id, created_at, book_type, status, payment_status, amount')
+      .select('id, created_at, book_type, status, payment_status, amount, currency')
       .order('created_at', { ascending: false })
       .limit(200),
     db.from('order_cost_totals').select('*'),
@@ -51,7 +60,7 @@ export default async function AdminPage() {
   const rows = ((orders ?? []) as Row[]).map((o) => {
     const cost = costBy.get(o.id)
     const costPaise = cost ? usdToPaise(Number(cost.cost_usd)) : 0
-    const revenue = o.payment_status === 'paid' ? o.amount : 0
+    const revenue = o.payment_status === 'paid' ? toPaise(o.amount, o.currency) : 0
     return { ...o, cost, costPaise, revenue, margin: revenue - costPaise }
   })
 
@@ -67,7 +76,8 @@ export default async function AdminPage() {
       <h1 className="text-2xl font-bold mb-1">Orders and costs</h1>
       <p className="text-sm text-amber-800 mb-6">
         Latest 200 orders. Costs are estimates from the rates in <code>lib/config.ts</code> at{' '}
-        ₹{config.costs.usdToInr} per US$ (set <code>USD_TO_INR</code>).
+        ₹{config.costs.usdToInr} per US$ (set <code>USD_TO_INR</code>). $, £ and € revenue is shown in ₹ at rough
+        rates (<code>GBP_TO_INR</code>, <code>EUR_TO_INR</code>).
       </p>
 
       <section className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8" aria-label="Totals">

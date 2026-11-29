@@ -21,7 +21,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   if (!UUID.test(orderId)) return notFound()
   const { data: order } = await getAdminClient()
     .from('orders')
-    .select('id, user_id, child_name, child_age, status, previewed_at, preview, preview_progress, book_type, flavour, details')
+    .select('id, user_id, child_name, child_age, status, previewed_at, preview, preview_progress, book_type, flavour, details, currency')
     .eq('id', orderId)
     .maybeSingle()
   if (!order || order.book_type !== 'storybook') return notFound()
@@ -44,7 +44,9 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   }
   const preview = order.preview as OrderPreview
   const prices = await getPrices()
-  const digital = prices.find((p) => p.product === 'storybook_digital' && p.currency === 'INR' && !p.coming_soon)
+  // S12: in the currency this order was quoted in.
+  const currency = (order.currency as string | null) ?? 'INR'
+  const digital = prices.find((p) => p.product === 'storybook_digital' && p.flavour === 'standard' && p.currency === currency && !p.coming_soon)
   const totalPages = order.flavour === 'helper' ? HELPER_PAGES : resolvePageCount('recommended', order.child_age)
   return NextResponse.json({
     state: 'ready',

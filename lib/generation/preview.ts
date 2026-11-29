@@ -5,6 +5,7 @@ import { getFal } from '@/lib/providers'
 import { extractSceneDescription } from '@/lib/story-prompts'
 import type { HelperAnswers } from '@/lib/helpers'
 import type { HeritageAnswers } from '@/lib/heritage'
+import type { ArtStyle, RegionCode } from '@/lib/regions'
 import { getAdminClient } from '@/lib/server/admin'
 import { CostMeter } from '@/lib/server/costs'
 import { transition, type OrderPreview } from '@/lib/server/orders'
@@ -32,6 +33,8 @@ export interface PreviewInput {
   flavour?: string
   helper?: HelperAnswers | null
   heritage?: HeritageAnswers | null
+  region?: RegionCode
+  artStyle?: ArtStyle
 }
 
 async function setProgress(orderId: string, progress: PreviewProgress) {
@@ -70,7 +73,10 @@ export async function paintPreview(
     await setProgress(orderId, { stage: 'painting', done, total: toPaint.length, now: nowLabel(toPaint[0]?.text ?? '') })
     // One page at a time, so the progress bar moves for real.
     for (const page of toPaint) {
-      const req = illustrationRequest(extractSceneDescription(page.scene) ?? '', photoUrl)
+      const req = illustrationRequest(extractSceneDescription(page.scene) ?? '', photoUrl, {
+        region: input.region,
+        style: input.artStyle,
+      })
       const result = (await fal.subscribe(req.model, req.opts)) as { data: { images: { url: string }[] } }
       illustrations[pages.indexOf(page)] = result.data.images[0].url
       done += 1

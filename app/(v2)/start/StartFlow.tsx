@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/app/components/v2'
 import { supabase } from '@/lib/supabase'
 import { DRAFT_EVENT, ageGroup, readLocalDraft, validAge, type Draft } from '@/lib/drafts'
+import { useRegion } from '@/app/components/v2/RegionSwitcher'
+import { ART_STYLE_LIST, REGIONS, photoConsentText, type ArtStyle } from '@/lib/regions'
 
 // S7 photo sheet: parent consent, then a photo or "skip, draw from the words".
 // The guest gets an anonymous Supabase session here, so no sign-up is needed
@@ -38,6 +40,9 @@ export function StartFlow() {
   const router = useRouter()
   const raw = useSyncExternalStore(subscribe, readRaw, () => null)
   const draft: Draft | null = raw === null ? null : raw ? readLocalDraft() : null
+  const region = REGIONS[useRegion()]
+  const [pickedStyle, setPickedStyle] = useState<ArtStyle | null>(null)
+  const artStyle = pickedStyle ?? region.defaultStyle
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState<'' | 'photo' | 'start'>('')
   const [error, setError] = useState('')
@@ -73,6 +78,7 @@ export function StartFlow() {
         ...(draft.heritage ? { flavour: 'heritage', heritage: draft.heritage } : {}),
         gender: '',
         storyLength: 'recommended',
+        artStyle,
         photoPath,
         background: true,
       }),
@@ -178,10 +184,37 @@ export function StartFlow() {
             className="mt-1 w-5 h-5 accent-[var(--color-ink)] flex-none"
           />
           <span>
-            I&apos;m {name}&apos;s parent or guardian and I agree to this use of their photo.{' '}
+            {photoConsentText(region.privacyLaw, name)}{' '}
             <Link href="/privacy" className="font-bold">Read the privacy page</Link>
           </span>
         </label>
+
+        <fieldset className="m-0 p-0 border-0 flex flex-col gap-2">
+          <legend className="text-[15px] font-bold mb-2">Picture style</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {ART_STYLE_LIST.map((s) => (
+              <label
+                key={s.id}
+                className={`flex flex-col gap-0.5 p-3 rounded-[6px] border-2 cursor-pointer text-[14px] ${
+                  artStyle === s.id ? 'border-ink bg-paper' : 'border-rule'
+                }`}
+              >
+                <span className="flex items-center gap-2 font-bold">
+                  <input
+                    type="radio"
+                    name="art-style"
+                    value={s.id}
+                    checked={artStyle === s.id}
+                    onChange={() => setPickedStyle(s.id)}
+                    className="w-4 h-4 accent-[var(--color-ink)]"
+                  />
+                  {s.name}
+                </span>
+                <span className="text-muted">{s.desc}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <input
           ref={fileRef}

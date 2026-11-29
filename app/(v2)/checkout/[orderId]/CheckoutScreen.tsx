@@ -19,6 +19,7 @@ type Preview = {
   post?: { toName: string; fromName: string; when: string; recipient: string | null } | null
 }
 type Quote = {
+  currency?: string
   codeDiscount: number
   credit: number
   code: string | null
@@ -342,7 +343,8 @@ export function CheckoutScreen({ orderId }: { orderId: string }) {
             {status}
           </p>
           <p className="m-0 text-xs text-center text-muted">
-            UPI · cards · wallets via Razorpay · <Link href="/refunds">refund policy</Link>
+            {quote?.currency && quote.currency !== 'INR' ? `Cards in ${quote.currency}` : 'UPI · cards · wallets'} via Razorpay ·{' '}
+            <Link href="/refunds">refund policy</Link>
           </p>
         </section>
       </div>

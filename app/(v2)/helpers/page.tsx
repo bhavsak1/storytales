@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Shell } from '@/app/components/v2'
-import { formatPrice } from '@/lib/pricing'
 import { getPrices } from '@/lib/server/prices'
+import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { getTopics } from '@/lib/server/topics'
 
-export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'Helper books: gentle stories for big moments · StoryGennie',
@@ -18,7 +17,8 @@ export const metadata: Metadata = {
 // OI-05: no expert is named until the owner has one; the line is left out.
 export default async function HelpersPage() {
   const [topics, prices] = await Promise.all([getTopics('helper'), getPrices()])
-  const digital = prices.find((p) => p.product === 'storybook_digital' && p.currency === 'INR' && !p.coming_soon)
+  // S12: in the visitor's region's currency (₹ until that currency has a live price).
+  const digital = storyPriceFrom(await getRegion(), prices)
   return (
     <Shell>
       <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pb-16 flex flex-col gap-8">
@@ -48,7 +48,7 @@ export default async function HelpersPage() {
         {!topics.length && <p className="m-0">Helper books are being set up. Please check back soon.</p>}
 
         <p className="m-0 font-hand text-xl text-muted-warm">
-          Free 2-page preview · Book + printable reward chart{digital ? ` for ${formatPrice(digital.amount_minor, digital.currency)}` : ''} · Read it aloud every night
+          Free 2-page preview · Book + printable reward chart{digital ? ` for ${digital.label}` : ''} · Read it aloud every night
         </p>
         <p className="m-0 text-sm text-muted">Gentle and encouraging, never shaming. General guidance, not medical advice.</p>
       </div>

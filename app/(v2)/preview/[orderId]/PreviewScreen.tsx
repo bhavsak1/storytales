@@ -145,7 +145,7 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
             )}
           </article>
           <p className="m-0 text-center text-sm text-[#C9CDE6]">
-            Turning the page asks for Google or email, then UPI or card via Razorpay.
+            Turning the page asks for Google or email, then UPI or card via Razorpay (card outside India).
           </p>
         </div>
       </FlowFrame>

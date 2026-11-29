@@ -10,6 +10,7 @@ import { buildHeritagePrompt } from '@/lib/heritage-prompts'
 import type { HeritageAnswers } from '@/lib/heritage'
 import { getGlossary } from '@/lib/server/glossary'
 import type { CostMeter } from '@/lib/server/costs'
+import { regionStoryNote, type RegionCode } from '@/lib/regions'
 import { parseStoryJson } from './parse'
 
 export interface StoryRequest {
@@ -21,6 +22,8 @@ export interface StoryRequest {
   theme: string
   helper?: HelperAnswers | null
   heritage?: HeritageAnswers | null
+  /** S12: spelling and setting. India (or missing) leaves the prompt as it was. */
+  region?: RegionCode
 }
 
 export function isHelper(r: Pick<StoryRequest, 'flavour' | 'helper'>): r is { flavour: 'helper'; helper: HelperAnswers } {
@@ -78,7 +81,7 @@ export async function writeStory(
     const message = await getAnthropic().messages.create({
       model: config.models.story,
       max_tokens: r.flavour === 'heritage' ? Math.max(opts.maxTokens, 8192) : opts.maxTokens,
-      system: prompt.systemPrompt,
+      system: prompt.systemPrompt + regionStoryNote(r.region ?? 'in', r.flavour),
       messages: [{ role: 'user', content: prompt.userPrompt + (opts.extra ?? '') }],
     })
     opts.meter.claude(config.models.story, message.usage)

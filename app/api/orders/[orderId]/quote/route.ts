@@ -15,17 +15,20 @@ export async function GET(request: Request, ctx: { params: Promise<{ orderId: st
   const { orderId } = await ctx.params
   const order = await getOwnOrder(user.id, orderId)
   if (!order) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
-  const price = await chargeFor(productFor(order.book_type))
+  // S12: the order's currency was fixed when its preview was made.
+  const currency = order.currency ?? 'INR'
+  const price = await chargeFor(productFor(order.book_type), currency)
   const code = new URL(request.url).searchParams.get('code')
   // A guest has no history yet; they'll sign in before paying.
-  const q = await quote(user.id, price, code, order.id)
+  const q = await quote(user.id, price, code, order.id, currency)
   return NextResponse.json({
     ...q,
+    currency,
     label: {
-      price: formatPrice(q.price),
-      codeDiscount: formatPrice(q.codeDiscount),
-      credit: formatPrice(q.credit),
-      total: formatPrice(q.total),
+      price: formatPrice(q.price, currency),
+      codeDiscount: formatPrice(q.codeDiscount, currency),
+      credit: formatPrice(q.credit, currency),
+      total: formatPrice(q.total, currency),
     },
   })
 }

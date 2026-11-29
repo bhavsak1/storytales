@@ -12,19 +12,32 @@ import { signedPhotoUrl } from '@/lib/server/storage'
 import type { OrderPreview, OrderRow } from '@/lib/server/orders'
 import { getStoryForOrder } from '@/lib/server/books'
 import { CostMeter } from '@/lib/server/costs'
+import { ART_STYLES, REGIONS, type ArtStyle, type RegionCode } from '@/lib/regions'
 import { bookPageCount, writeStory } from './write'
 
-export function illustrationRequest(sceneDesc: string, photoUrl: string | null) {
+/**
+ * The fal.ai request for one page. S12: the house style and the region's
+ * setting line are chosen per order; India + Soft Watercolour (the defaults)
+ * give exactly the prompt the site used before.
+ */
+export function illustrationRequest(
+  sceneDesc: string,
+  photoUrl: string | null,
+  look: { region?: RegionCode; style?: ArtStyle | null } = {}
+) {
+  const region = REGIONS[look.region ?? 'in']
+  const style = ART_STYLES[look.style ?? region.defaultStyle]
+  const watercolour = style.id === 'soft-watercolour'
   return {
     model: photoUrl ? 'wan/v2.6/image-to-image' : 'fal-ai/flux/schnell',
     opts: {
       input: photoUrl
         ? {
-            prompt: `Children's storybook illustration, Traditional hand-painted watercolor and loose-ink narrative illustration on textured paper. Featuring loose brushwork and soft, bleeding color edges. Soft, pen-and-ink or soft graphite outlines with variable weight. The entire image has a vignette composition with rough, bleeding watercolor wash edges against a textured white paper background. Special attention to the bleeding edges where the color fields meet, making sure they look natural and not contained. No clean vector lines or tight boundaries.
+            prompt: `Children's storybook illustration, ${style.prompt}
                 Main character: ${sceneDesc}.
                 The child must look exactly like the reference avatar.
                 Keep face, hair color, eye color and skin tone identical to avatar.
-                Set in India with warm Indian cultural elements.
+                ${region.imageSetting}
                 Whimsical, cozy, professional children's book quality.
                 No text, no borders.`,
             image_urls: [photoUrl],
@@ -32,9 +45,8 @@ export function illustrationRequest(sceneDesc: string, photoUrl: string | null) 
             num_images: 1,
           }
         : {
-            prompt: `Children's storybook illustration, watercolor style,
-                soft warm lighting, pastel colors. ${sceneDesc}.
-                Set in India with warm Indian cultural elements.
+            prompt: `Children's storybook illustration, ${watercolour ? 'watercolor style,\n                soft warm lighting, pastel colors.' : style.prompt} ${sceneDesc}.
+                ${region.imageSetting}
                 Whimsical, cozy, professional children's book quality.`,
             image_size: 'landscape_4_3',
             num_inference_steps: 4,
@@ -75,6 +87,7 @@ export async function writeStorybook(order: OrderRow): Promise<string> {
     theme: order.theme,
     helper: d.helper ?? null,
     heritage: d.heritage ?? null,
+    region: order.region ?? 'in',
   }
   const pageCount = bookPageCount(request, resolvePageCount(d.storyLength || '', order.child_age))
   const meter = new CostMeter('book')
@@ -123,7 +136,10 @@ export async function illustrateStorybook(order: OrderRow, storyId: string): Pro
     targets.map(async (page) => {
       const reused = previewImages.get(page.page)
       if (reused) return reused
-      const req = illustrationRequest(extractSceneDescription(page.scene) ?? '', photoUrl)
+      const req = illustrationRequest(extractSceneDescription(page.scene) ?? '', photoUrl, {
+        region: order.region,
+        style: order.art_style,
+      })
       const r = await fal.subscribe(req.model, req.opts)
       return r.data.images[0].url
     })

@@ -120,7 +120,7 @@ test('the home page shows no invented numbers or social proof', async ({ page })
   expect(text).not.toMatch(/\d[\d,.]*\s*\+?\s*(happy\s+)?(families|parents|books made|reviews|customers|downloads)/i)
   expect(text).not.toMatch(/★|rated|testimonial/i)
   // The price shown is the one in the prices table.
-  const { data } = await serviceClient().from('prices').select('amount_minor').eq('product', 'storybook_digital').single()
+  const { data } = await serviceClient().from('prices').select('amount_minor').eq('product', 'storybook_digital').eq('currency', 'INR').single()
   expect(text).toContain(`₹${data!.amount_minor / 100}`)
 })
 

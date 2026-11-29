@@ -1,6 +1,7 @@
 // Server-side order access. Every lookup is scoped to the signed-in owner.
 import type { HelperAnswers } from '@/lib/helpers'
 import type { HeritageAnswers } from '@/lib/heritage'
+import type { ArtStyle, Currency, RegionCode } from '@/lib/regions'
 import { getAdminClient } from './admin'
 
 export type BookType = 'storybook' | 'coloringbook'
@@ -40,6 +41,10 @@ export interface OrderRow {
   created_at?: string
   flavour?: string
   topic_slug?: string | null
+  /** S12: region, charge currency and house art style. */
+  region?: RegionCode
+  currency?: Currency
+  art_style?: ArtStyle | null
 }
 
 export type OrderStatus = 'draft' | 'previewed' | 'paid' | 'generating' | 'ready' | 'failed'
@@ -52,7 +57,7 @@ export interface OrderPreview {
 }
 
 const COLUMNS =
-  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at, gift, previewed_at, created_at, flavour, topic_slug'
+  'id, user_id, child_name, child_age, interests, theme, status, amount, book_type, razorpay_order_id, payment_status, details, preview, attempts, email_sent_at, gift, previewed_at, created_at, flavour, topic_slug, region, currency, art_style'
 
 /** The order, only if it belongs to this user. */
 export async function getOwnOrder(userId: string, orderId: unknown): Promise<OrderRow | null> {

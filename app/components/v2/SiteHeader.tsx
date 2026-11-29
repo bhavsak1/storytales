@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { LanguageToggle } from './LanguageToggle'
+import { RegionSwitcher } from './RegionSwitcher'
 
 // Flavour pages arrive in S9–S11. Until a route exists it shows as "soon"
 // instead of a link, so the header never leads to a 404.
@@ -23,6 +24,7 @@ export function SiteHeader() {
     <header className="max-w-[1240px] w-full mx-auto px-4 sm:px-7 py-[22px] flex flex-wrap justify-between items-center gap-4">
       <Wordmark />
       <nav aria-label="Main" className="flex flex-wrap gap-x-[22px] gap-y-2 items-center font-bold text-[15px]">
+        <RegionSwitcher />
         <LanguageToggle />
         {NAV.map((item) =>
           item.href ? (

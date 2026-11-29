@@ -31,7 +31,9 @@ export default function TermsPage() {
         </p>
         <h2>Payments</h2>
         <p>
-          Prices are shown in rupees before you pay. Payments are processed by Razorpay (UPI and cards).
+          Prices are shown before you pay, in rupees or in dollars, pounds or euros depending on your region.
+          Payments are processed by Razorpay (UPI and cards in India; cards elsewhere). Your bank may add its own
+          foreign-exchange fee.
         </p>
         <h2>The service</h2>
         <p>

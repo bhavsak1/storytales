@@ -2,14 +2,13 @@ import Link from 'next/link'
 import { Shell, Stamp } from '@/app/components/v2'
 import { HomeSentence } from '@/app/components/home/HomeSentence'
 import { HomeShelf } from '@/app/components/home/HomeShelf'
-import { formatPrice } from '@/lib/pricing'
 import { getPrices } from '@/lib/server/prices'
+import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { SHOWCASE } from '@/lib/showcase'
 import { site } from '@/lib/site'
 
 // v2 home (S6): the sentence is the order form. Prices come from the
-// database; refresh at most once a minute.
-export const revalidate = 60
+// database, in the visitor's region (S12), so the page renders per request.
 
 const POST_MOMENTS = [
   { label: 'Birthday', slug: 'birthday', tone: 'vermilion' },
@@ -20,8 +19,9 @@ const POST_MOMENTS = [
 
 export default async function HomePage() {
   const prices = await getPrices()
-  const digital = prices.find((p) => p.product === 'storybook_digital' && p.currency === 'INR' && !p.coming_soon)
-  const priceLabel = digital ? formatPrice(digital.amount_minor, digital.currency) : null
+  // S12: in the visitor's region's currency (₹ until that currency has a live price).
+  const digital = storyPriceFrom(await getRegion(), prices)
+  const priceLabel = digital ? digital.label : null
 
   const productSchema = digital && {
     '@context': 'https://schema.org',
@@ -31,7 +31,7 @@ export default async function HomePage() {
     brand: { '@type': 'Brand', name: site.name },
     offers: {
       '@type': 'Offer',
-      price: String(digital.amount_minor / 100),
+      price: String(digital.amountMinor / 100),
       priceCurrency: digital.currency,
       availability: 'https://schema.org/InStock',
       url: `${site.url}/`,

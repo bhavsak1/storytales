@@ -39,3 +39,9 @@ values (
   gen_random_uuid(), '22222222-2222-2222-2222-222222222222', '22222222-2222-2222-2222-222222222222',
   '{"sub":"22222222-2222-2222-2222-222222222222","email":"other@test.local"}', 'email', now(), now(), now()
 ) on conflict do nothing;
+
+-- S12: local TEST prices so the US/UK flow can be tried. Not real prices: the
+-- owner sets production amounts in the prices table. EUR stays "coming soon"
+-- locally, so tests also cover the fall back to ₹.
+update public.prices set amount_minor = 1000, coming_soon = false
+  where product = 'storybook_digital' and flavour = 'standard' and currency in ('USD', 'GBP');

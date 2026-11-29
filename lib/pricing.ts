@@ -77,7 +77,9 @@ export function productFor(bookType: 'storybook' | 'coloringbook'): string {
 export function formatPrice(minor: number, currency = 'INR'): string {
   const major = minor / 100
   if (currency === 'INR') return `₹${major.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
-  return new Intl.NumberFormat('en', { style: 'currency', currency }).format(major)
+  // Whole amounts without ".00": $12, £9.50.
+  const digits = Number.isInteger(major) ? 0 : 2
+  return new Intl.NumberFormat('en', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(major)
 }
 
 export interface Priced {

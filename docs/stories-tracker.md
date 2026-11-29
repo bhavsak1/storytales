@@ -52,7 +52,7 @@
 | S9 | Flavour framework + Helper books | S8 | L | OI-05, OI-06 | In review |
 | S10 | StoryGennie Post | S9 | L | OI-07 | In review |
 | S11 | Heritage edition | S9 | XL | OI-08, OI-09 | In review |
-| S12 | International: currency, payments, regions | S11 | XL | OI-10, OI-11 | Todo |
+| S12 | International: currency, payments, regions | S11 | XL | OI-10, OI-11 | In review |
 
 ### Epic 3: Relaunch
 
@@ -195,7 +195,7 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 
 **Goal:** sell in USD, GBP and EUR with region-aware stories.
 
-**Scope:** region and currency switcher; `/us` and `/uk` landing pages; Stripe (or Razorpay international) alongside Razorpay INR; region packs (names, family words, places, festivals, spelling); 3–4 house illustration styles chosen by region; COPPA/GDPR consent and privacy text.
+**Scope:** region and currency switcher; `/us` and `/uk` landing pages; Razorpay international for USD/GBP/EUR alongside Razorpay INR (owner, 29 Nov 2026: no Stripe yet); region packs (names, family words, places, festivals, spelling); 3–4 house illustration styles chosen by region; COPPA/GDPR consent and privacy text.
 
 **Acceptance:** a US visitor sees USD, pays by card, and gets a US-English book in the region's default style.
 
@@ -237,3 +237,4 @@ S5 can run alongside S2 to S4. An India relaunch is possible after S8 + S13; fla
 | 28 Nov 2026 | S9 In review. Topic prompt templates, questions and book extras are editable in the `topics` table; the safety rules (calm, never shaming, no medical claims, use the family's words) are fixed in code and always wrap the template. OI-05 lean: no expert is named anywhere until the owner has one (mockup's "Reviewed by [EXPERT NAME]" left out). OI-06 lean: no "7 stars unlocks a bonus chapter". Helper books use the storybook price for now (no separate Helper price row). The Helper home card and the header link now go to `/helpers`. A full Helper book is checked for the family's words and gets one retry if they are missing |
 | 28 Nov 2026 | S10 In review. OI-07 lean: email only; a WhatsApp channel sits behind the same delivery interface with no provider yet. A post is a storybook order (flavour `post`) plus a `post_deliveries` row; occasions are `post` topics. The parent can edit to/from, note, email and time (or cancel) until it is sent; edits don't rewrite the book. The optional voice note is not built (feature flag item left for later). If the book isn't ready at the delivery time, it goes as soon as it is (checked every 5 minutes for an hour). Posts use the storybook price |
 | 28 Nov 2026 | S11 In review. OI-08 lean: Hindi, Gujarati, Tamil. OI-09: no TTS provider chosen; read-along uses the device's own voices (hi-IN, gu-IN, ta-IN) or the grandparent's recording, so no TTS budget yet; glossaries and the prompt still need a native-speaker review per language. Heritage is priced and paid in ₹ via Razorpay until S12 adds $/£/€ and Stripe ("Price in $" and "Nani can buy it in ₹" left out). Parents can edit any line on the free preview and on the finished book (the PDF is bound again). New dependency `@sparticuz/chromium` for headless Chromium on Vercel |
+| 29 Nov 2026 | S12 In review. Owner decision: Razorpay only (international payments for USD/GBP/EUR); Stripe comes later as its own change, so OI-10's Stripe lean is set aside. Regions: India, US, UK, Europe, from the switcher's cookie or the visitor's country (`proxy.ts`). A region's currency is used only once the owner sets a live price for it in `prices` (new USD/GBP/EUR rows start as coming soon), otherwise it is charged in ₹. An order keeps the currency it was previewed in. Friend's codes and credits stay ₹ only. OI-11 lean: light region packs (spelling, setting, family words, festivals, default art style); fuller packs after India is proven. 4 house styles (Soft Watercolour, Folk Bright, Modern Bold, Nordic Calm), parent picks on the photo sheet; India + Soft Watercolour keep the old prompts exactly. Photo consent is worded per law (DPDP, COPPA, UK GDPR, GDPR) and saved with the law. Google Analytics is not loaded for UK/EU visitors until a consent banner exists. Site copy stays one English; only books change spelling |

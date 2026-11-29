@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Shell } from '@/app/components/v2'
 import { HERITAGE_LANGS, LANGS } from '@/lib/heritage'
 import { SCRIPT_CLASS } from '@/app/components/heritage/BilingualLines'
+import { getRegion, storyPriceFor } from '@/lib/server/region'
 
 export const metadata: Metadata = {
   title: 'Heritage edition: their story in both languages · StoryGennie',
@@ -11,8 +12,10 @@ export const metadata: Metadata = {
 }
 
 // S11 HerHome: for families who live far from the grandparents.
-// Prices in $ and Stripe arrive with S12; until then the book is paid in ₹.
-export default function HeritagePage() {
+// S12: the price shows in the visitor's region currency ($, £, €), or ₹
+// until the owner sets that currency's price. Paid with Razorpay either way.
+export default async function HeritagePage() {
+  const price = await storyPriceFor(await getRegion())
   return (
     <Shell>
       <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pb-16 flex flex-col gap-10">
@@ -26,6 +29,7 @@ export default function HeritagePage() {
             <Link href="/heritage/start" className="self-start min-h-14 px-7 inline-flex items-center rounded-[4px] bg-ink text-paper no-underline font-serif text-[22px] shadow-[5px_5px_0_var(--color-plum)]">
               Peek at 2 pages free
             </Link>
+            {price && <p className="m-0 text-[15px] text-muted">Keep it for {price.label} · instant, no shipping</p>}
           </div>
           <figure className="m-0 bg-paper-light border-2 border-ink rounded-[4px] p-6 flex flex-col gap-2 shadow-[8px_8px_0_var(--color-plum)]">
             <p lang="hi" className={`m-0 ${SCRIPT_CLASS.hi} text-[26px] leading-[1.6]`}>मीरा ने नानी को वीडियो पर दीया दिखाया।</p>

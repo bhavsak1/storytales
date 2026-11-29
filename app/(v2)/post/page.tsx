@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Shell, Stamp } from '@/app/components/v2'
-import { formatPrice } from '@/lib/pricing'
 import { getPrices } from '@/lib/server/prices'
+import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { getTopics } from '@/lib/server/topics'
 
-export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: 'StoryGennie Post: a storybook for the moment, delivered on the day',
@@ -18,7 +17,8 @@ const TONES = ['vermilion', 'turmeric', 'green', 'plum'] as const
 // S10 "what's the moment?": the occasions from the topics table.
 export default async function PostPage() {
   const [occasions, prices] = await Promise.all([getTopics('post'), getPrices()])
-  const digital = prices.find((p) => p.product === 'storybook_digital' && p.currency === 'INR' && !p.coming_soon)
+  // S12: in the visitor's region's currency (₹ until that currency has a live price).
+  const digital = storyPriceFrom(await getRegion(), prices)
   return (
     <Shell>
       <div className="max-w-[1240px] mx-auto px-4 sm:px-7 pb-16 flex flex-col gap-8">
@@ -45,7 +45,7 @@ export default async function PostPage() {
           ))}
         </ul>
         <p className="m-0 font-hand text-xl text-muted-warm">
-          Peek at 2 pages free, no sign-up.{digital ? ` Pay ${formatPrice(digital.amount_minor, digital.currency)} to seal it.` : ''} Edit anything until it&apos;s posted.
+          Peek at 2 pages free, no sign-up.{digital ? ` Pay ${digital.label} to seal it.` : ''} Edit anything until it&apos;s posted.
         </p>
       </div>
     </Shell>

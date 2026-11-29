@@ -21,6 +21,9 @@ export const config = {
     imageDefault: 0.03,
     // For showing cost next to INR revenue. Set USD_TO_INR to today's rate.
     usdToInr: Number(process.env.USD_TO_INR) || 85,
+    // S12: rough rates to show $/£/€ revenue in ₹ on the owner's report only.
+    gbpToInr: Number(process.env.GBP_TO_INR) || 108,
+    eurToInr: Number(process.env.EUR_TO_INR) || 92,
   },
 }
 

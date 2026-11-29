@@ -24,13 +24,13 @@ test('a preview records its cost against the order', async ({ request }) => {
 test('changing a price in the table changes the site and the charge, without a deploy', async ({ request, page }) => {
   const db = serviceClient()
   const product = 'storybook_digital'
-  const { data: before } = await db.from('prices').select('amount_minor').eq('product', product).single()
+  const { data: before } = await db.from('prices').select('amount_minor').eq('product', product).eq('currency', 'INR').single()
 
   try {
-    await db.from('prices').update({ amount_minor: 14900 }).eq('product', product)
+    await db.from('prices').update({ amount_minor: 14900 }).eq('product', product).eq('currency', 'INR')
 
     const { prices } = await (await request.get('/api/prices')).json()
-    expect(prices.find((p: { product: string }) => p.product === product).amount_minor).toBe(14900)
+    expect(prices.find((p: { product: string; currency: string }) => p.product === product && p.currency === 'INR').amount_minor).toBe(14900)
 
     const { headers } = await signIn(PARENT)
     const order = await (
@@ -44,7 +44,7 @@ test('changing a price in the table changes the site and the charge, without a d
     await page.goto('/')
     await expect(page.getByText('₹149').first()).toBeVisible()
   } finally {
-    await db.from('prices').update({ amount_minor: before!.amount_minor }).eq('product', product)
+    await db.from('prices').update({ amount_minor: before!.amount_minor }).eq('product', product).eq('currency', 'INR')
   }
 })
 

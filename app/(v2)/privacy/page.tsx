@@ -24,7 +24,7 @@ export default function PrivacyPage() {
           <li>Your email address, so you can sign in and we can send you the book.</li>
           <li>What you type into the story: your child&apos;s first name, age, the things they love, and any note for the first page.</li>
           <li>A photo of your child, only if you choose to add one.</li>
-          <li>Payment confirmation from Razorpay. We never see or store your card or UPI details.</li>
+          <li>Payment confirmation from Razorpay, in rupees, dollars, pounds or euros. We never see or store your card or UPI details.</li>
           <li>Basic, anonymous usage statistics (which pages are visited), to improve the site.</li>
         </ul>
 
@@ -61,6 +61,39 @@ export default function PrivacyPage() {
           You can ask us for a copy of your data, to correct it, or to delete your account and books. Write to us
           and we&apos;ll do it within 30 days. Contact: <ContactLine />
         </p>
+
+        <h2>Families in the United States (COPPA)</h2>
+        <ul>
+          <li>
+            StoryGennie is used by parents, not children. Under the Children&apos;s Online Privacy Protection Act
+            (COPPA), we ask a parent or legal guardian for consent before a child&apos;s photo is added, and we
+            record when that consent was given.
+          </li>
+          <li>We collect only what a book needs: a first name, an age, what they love and, if you choose, one photo.</li>
+          <li>We don&apos;t show ads, build profiles of children, or share children&apos;s information for marketing.</li>
+          <li>
+            A parent can review what we hold about their child, ask us to delete it, or withdraw consent at any time.
+            Write to us at the contact under             Write to us at the contact below.ldquo;Your choices            Write to us at the contact below.rdquo;.
+          </li>
+        </ul>
+
+        <h2>Families in the UK and Europe (UK GDPR and GDPR)</h2>
+        <ul>
+          <li>
+            We use your details to make and deliver the book you asked for (to perform our contract with you). A
+            child&apos;s photo is used only with a parent&apos;s or guardian&apos;s consent, which you can withdraw at
+            any time.
+          </li>
+          <li>
+            You have the right to access, correct, delete or take a copy of your data, to object to its use, and to
+            complain to your data protection authority (the ICO in the UK).
+          </li>
+          <li>
+            Some of the services above are based outside the UK and the EU, for example in the United States and
+            India, so your data may be processed there.
+          </li>
+          <li>We don&apos;t load Google Analytics for visitors in the UK and Europe.</li>
+        </ul>
 
         <h2>Changes</h2>
         <p>If we change this policy we&apos;ll update this page and, for important changes, email you.</p>

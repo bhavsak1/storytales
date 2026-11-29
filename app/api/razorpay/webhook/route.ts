@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 interface RazorpayWebhook {
   event: string
   payload: {
-    payment?: { entity: { id: string; order_id: string; amount: number; status: string } }
+    payment?: { entity: { id: string; order_id: string; amount: number; currency?: string; status: string } }
     order?: { entity: { id: string; amount_paid?: number; amount: number } }
   }
 }
@@ -53,8 +53,8 @@ export async function POST(request: Request) {
   try {
     const order = await getOrderByRazorpayId(razorpayOrderId)
     if (!order) return NextResponse.json({ ignored: true })
-    if (payment.amount !== order.amount) {
-      console.error('Webhook amount does not match the order')
+    if (payment.amount !== order.amount || (payment.currency && payment.currency !== (order.currency ?? 'INR'))) {
+      console.error('Webhook amount or currency does not match the order')
       return NextResponse.json({ ignored: true })
     }
     if (await markPaid(order.id, payment.id)) {
