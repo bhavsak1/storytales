@@ -18,7 +18,8 @@ import { bookPageCount, writeStory } from './write'
 /**
  * The fal.ai request for one page. S12: the house style and the region's
  * setting line are chosen per order; India + Soft Watercolour (the defaults)
- * give exactly the prompt the site used before.
+ * give exactly the prompt the site used before. Pictures are square, so the
+ * same file works on screen, in the PDF and for print.
  */
 export function illustrationRequest(
   sceneDesc: string,
@@ -42,13 +43,14 @@ export function illustrationRequest(
                 No text, no borders.`,
             image_urls: [photoUrl],
             negative_prompt: 'inconsistent character, different face, text, watermark',
+            image_size: 'square_hd',
             num_images: 1,
           }
         : {
             prompt: `Children's storybook illustration, ${watercolour ? 'watercolor style,\n                soft warm lighting, pastel colors.' : style.prompt} ${sceneDesc}.
                 ${region.imageSetting}
                 Whimsical, cozy, professional children's book quality.`,
-            image_size: 'landscape_4_3',
+            image_size: 'square_hd',
             num_inference_steps: 4,
           },
     },
