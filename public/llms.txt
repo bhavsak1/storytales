@@ -1,18 +1,40 @@
 # StoryGennie
 
-> StoryGennie is an AI-powered platform that creates highly personalized, unique storybooks for kids.
+> StoryGennie makes personalised picture books where your child is the hero. A parent fills in the child's name, age and what they love, peeks at the first 2 pages free with no sign-up, then keeps the whole book as a PDF.
 
-## About
-StoryGennie generates customized storybooks using AI. Users can create a custom story tailored to a child's name, preferences, and themes. The service includes beautifully generated line-art illustrations and an interactive story-building wizard. It is perfect for unique gifts such as birthday return gifts.
+## How it works
+- Tell us about the child in one sentence: name, age (2 to 10), what they love and where the story happens. Choosing girl or boy is optional; the story can stay neutral.
+- Optionally add a photo (parent or guardian only). It becomes a storybook-style avatar, and you see the avatar before the book is made. Without a photo, the child is drawn from your words. Photos are deleted within 7 days and never used to train AI.
+- Read a free 2-page preview, then pay once to unlock the full book.
+- The full book is ready a few minutes after paying. You can close the page; we email you when it is ready.
 
-## Target Audience
-Parents, relatives, and friends looking for unique, personalized gifts for children, with a focus on the Indian market.
+## The book
+- Stories match the child's age: short, simple sentences for little ones, and longer adventures for older kids. Books for ages 8 to 10 run to 10 pages.
+- Each book has a picture cover made from its first illustration.
+- The PDF has square, print-ready pages laid out as an open book: picture on the left, words on the right. Read it on any device or print it at home. Printed books are not available yet.
+- Add a note for the first page and send the book as a gift by WhatsApp or email.
+- If the character doesn't look like your child, we repaint it free. If it still isn't right, a full refund within 7 days.
+
+## Kinds of books
+- [Storybook](/): the main book, with the child as the hero.
+- [StoryGennie Post](/post): a book for a moment (birthday, Diwali, first day of school, new baby sibling and more), emailed on the date and time you choose. The recipient can add a voice note and post a story back.
+- [Helper books](/helpers): a calm story where the child handles a real challenge, such as potty training, brushing teeth, the dark, a new sibling, the first day of school, the doctor or dentist, sharing, or moving home. Includes a printable reward chart and a page for grown-ups. General guidance, not medical advice.
+- [Heritage edition](/heritage): bilingual books for Indian families abroad and grandparents gifting from India. Every page in Hindi, Gujarati or Tamil and English.
+
+## Who it is for
+Parents, grandparents, relatives and friends looking for a personal gift for a child. Made in India (Navi Mumbai), for families in India, the US, the UK and Europe.
 
 ## Pricing
-We are currently running a special promotional offer: a personalized digital storybook for just ₹50. For full pricing details, see our structured pricing file.
+One-time payment per book, shown on the site in the visitor's currency. See [pricing](/pricing.md).
 
-## Key Links
-- [Home](/)
+## Key links
+- [Home (India)](/)
+- [For families in the US](/us)
+- [For families in the UK](/uk)
+- [Questions parents ask](/questions)
 - [Pricing](/pricing.md)
 - [Blog](/blog)
-- [Login](/login)
+- [Contact](/contact)
+- [Refunds](/refunds)
+- [Privacy](/privacy)
+- [Terms](/terms)
