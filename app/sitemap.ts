@@ -9,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Summary-only posts are noindex until their article is written (S13 SEO).
   const blogUrls: MetadataRoute.Sitemap = BLOG_POSTS.filter((post) => hasFullArticle(post.slug)).map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
-    lastModified: new Date(post.date),
+    lastModified: new Date(post.updated ?? post.date),
     changeFrequency: 'monthly',
     priority: 0.7,
   }));
