@@ -1,5 +1,6 @@
 // Builds the storybook PDF (jsPDF). Moved out of /api/generate-pdf in S2 so
 // it only ever renders content loaded from the database.
+import { pullQuote } from '@/lib/reader'
 import { fetchImageAsBase64 } from './images'
 import type { HelperExtras } from '@/lib/helpers'
 import { drawGrownUps, drawRewardChart } from './helper-extras'
@@ -37,9 +38,54 @@ export async function renderStorybookPdf(input: StoryPdfInput): Promise<Buffer> 
     const pageWidth = doc.internal.pageSize.getWidth()
     const pageHeight = doc.internal.pageSize.getHeight()
 
+    // Each picture is fetched once (page 1's picture is also the cover).
+    const fetched = new Map<string, Promise<string>>()
+    const imageFor = (url: string | null | undefined): Promise<string> => {
+      if (!url) return Promise.resolve('')
+      if (!fetched.has(url)) fetched.set(url, fetchImageAsBase64(url).catch(() => ''))
+      return fetched.get(url)!
+    }
+    /** Draws a picture to fill the box without stretching; the overflow is clipped. */
+    const coverBox = (data: string, x: number, y: number, bw: number, bh: number) => {
+      let w = bw
+      let h = bh
+      try {
+        const props = doc.getImageProperties(data)
+        const ratio = props.width / props.height
+        if (ratio > bw / bh) w = bh * ratio
+        else h = bw / ratio
+      } catch {}
+      doc.saveGraphicsState()
+      doc.rect(x, y, bw, bh, null)
+      doc.clip()
+      doc.discardPath()
+      doc.addImage(data, 'JPEG', x + (bw - w) / 2, y + (bh - h) / 2, w, h, '', 'FAST')
+      doc.restoreGraphicsState()
+    }
+
     // ── COVER PAGE ──
+    // The first picture fills the top of the cover; the title sits below it.
+    const coverPicture = await imageFor(illustrations.find((u) => !!u))
     doc.setFillColor(255, 255, 255)
     doc.rect(0, 0, pageWidth, pageHeight, 'F')
+    if (coverPicture) {
+      const band = 62
+      coverBox(coverPicture, 0, 0, pageWidth, pageHeight - band)
+      doc.setFillColor(255, 248, 236)
+      doc.rect(0, pageHeight - band, pageWidth, band, 'F')
+      doc.setFontSize(22)
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(45, 27, 0)
+      const coverTitle = doc.splitTextToSize(title, pageWidth - 30).slice(0, 2)
+      doc.text(coverTitle, pageWidth / 2, pageHeight - band + 17, { align: 'center', lineHeightFactor: 1.25 })
+      doc.setFontSize(12)
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(92, 61, 30)
+      doc.text(`A personalized story for ${childName}`, pageWidth / 2, pageHeight - 18, { align: 'center' })
+      doc.setFontSize(9)
+      doc.setTextColor(244, 168, 50)
+      doc.text('Created with StoryGennie', pageWidth / 2, pageHeight - 9, { align: 'center' })
+    } else {
 
     // Decorative border
     doc.setDrawColor(244, 168, 50)
@@ -77,6 +123,7 @@ doc.text('* * *', pageWidth / 2, 60, { align: 'center' })
     doc.setFontSize(11)
     doc.setTextColor(244, 168, 50)
     doc.text('✨  Created with StoryGennie  ✨', pageWidth / 2, 145, { align: 'center' })
+    }
 
     // ── INSIDE COVER (left, blank) and DEDICATION (right) ──
     doc.addPage([SIDE, SIDE], 'portrait')
@@ -115,39 +162,30 @@ doc.text('* * *', pageWidth / 2, 60, { align: 'center' })
       // Left-hand page
       doc.addPage([SIDE, SIDE], 'portrait')
       const imageUrl = illustrations[page.page - 1]
-      let imageData = ''
-      if (imageUrl) {
-        try {
-          imageData = await fetchImageAsBase64(imageUrl)
-        } catch {
-          imageData = ''
-        }
-      }
+      const imageData = await imageFor(imageUrl)
       if (imageData) {
-        // Cover the square without stretching; anything outside is clipped.
-        let w = pageWidth
-        let h = pageHeight
-        try {
-          const props = doc.getImageProperties(imageData)
-          const ratio = props.width / props.height
-          if (ratio > 1) w = pageHeight * ratio
-          else h = pageWidth / ratio
-        } catch {}
-        doc.saveGraphicsState()
-        doc.rect(0, 0, pageWidth, pageHeight, null)
-        doc.clip()
-        doc.discardPath()
-        doc.addImage(imageData, 'JPEG', (pageWidth - w) / 2, (pageHeight - h) / 2, w, h, '', 'FAST')
-        doc.restoreGraphicsState()
+        coverBox(imageData, 0, 0, pageWidth, pageHeight)
       } else {
+        // No picture: a soft dotted page with a line from the story.
         doc.setFillColor(255, 248, 236)
         doc.rect(0, 0, pageWidth, pageHeight, 'F')
-        doc.setFontSize(48)
-        doc.setFont('helvetica', 'bold')
+        doc.setFillColor(244, 200, 150)
+        for (let y = 12; y < pageHeight; y += 12) {
+          for (let x = (y / 12) % 2 ? 12 : 18; x < pageWidth; x += 12) doc.circle(x, y, 0.5, 'F')
+        }
+        const line = pullQuote(page.text)
+        doc.setFillColor(255, 248, 236)
+        doc.roundedRect(30, pageHeight / 2 - 45, pageWidth - 60, 90, 6, 6, 'F')
+        doc.setFontSize(19)
+        doc.setFont('helvetica', 'italic')
+        doc.setTextColor(92, 61, 30)
+        const quoteLines = doc.splitTextToSize(`“${line}”`, pageWidth - 84).slice(0, 5)
+        const qh = quoteLines.length * 19 * 0.3528 * 1.5
+        doc.text(quoteLines, pageWidth / 2, pageHeight / 2 - qh / 2 + 6, { align: 'center', lineHeightFactor: 1.5 })
+        doc.setFontSize(12)
+        doc.setFont('helvetica', 'normal')
         doc.setTextColor(244, 168, 50)
-        doc.text(String(page.page), pageWidth / 2, pageHeight / 2 + 8, { align: 'center' })
-        doc.setFontSize(14)
-        doc.text('* * *', pageWidth / 2, pageHeight / 2 + 26, { align: 'center' })
+        doc.text('* * *', pageWidth / 2, pageHeight / 2 + 36, { align: 'center' })
       }
 
       // Right-hand page: the words, as large as fits (11–18 pt).

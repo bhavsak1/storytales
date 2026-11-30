@@ -29,7 +29,7 @@ export async function parseOrderInput(
     currency,
     details: {
       gender: str(body.gender, 40),
-      storyLength: str(body.storyLength, 10),
+      storyLength: str(body.storyLength, 20),
       dedication: str(body.dedication, 500),
       email: str(body.email, 200) || userEmail || '',
       photoPath: isOwnPhotoPath(userId, body.photoPath) ? (body.photoPath as string) : null,

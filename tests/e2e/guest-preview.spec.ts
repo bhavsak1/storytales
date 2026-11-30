@@ -80,6 +80,12 @@ test('consent is recorded before any photo upload', async ({ page, request }) =>
   await expect(page.getByRole('status')).toHaveText('Please tick the box first.')
   await page.getByRole('checkbox', { name: /parent or guardian/ }).check()
   await page.getByTestId('photo-input').setInputFiles({ name: 'kid.png', mimeType: 'image/png', buffer: PNG })
+  // The parent sees their photo beside the storybook version before the story starts.
+  await expect(page.getByRole('img', { name: 'Your photo of Kabir' })).toBeVisible()
+  await expect(page.getByTestId('avatar-preview')).toBeVisible({ timeout: 30_000 })
+  await expect(page).toHaveURL(/\/start/)
+  await page.getByRole('radio', { name: /a boy \(he\)/ }).check()
+  await page.getByRole('button', { name: 'Make Kabir’s story' }).click()
   await expect(page).toHaveURL(/\/preview\//, { timeout: 30_000 })
   await expect(page.getByRole('heading', { name: /Kabir's book · page 1/ })).toBeVisible({ timeout: 30_000 })
 
@@ -90,6 +96,7 @@ test('consent is recorded before any photo upload', async ({ page, request }) =>
   expect(photos!.length).toBeGreaterThan(0)
   for (const p of photos!) expect(new Date(p.created_at!).getTime()).toBeGreaterThanOrEqual(new Date(consents![0].consented_at).getTime())
   expect(order!.details.photoPath).toMatch(new RegExp(`^${order!.user_id}/`))
+  expect(order!.details.gender).toBe('Boy')
 })
 
 test('the painting screen shows the real progress from the server', async ({ page, context }) => {

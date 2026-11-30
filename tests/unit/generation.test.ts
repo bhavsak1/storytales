@@ -66,3 +66,16 @@ describe('inline jobs guard', () => {
     expect(() => isInlineJobs()).toThrow(/not allowed in production/)
   })
 })
+
+describe('saved PDFs follow the layout version', () => {
+  it('rebuilds a storybook PDF saved with an older layout', async () => {
+    const { bookPdfPath, pdfIsStale, STORYBOOK_PDF_LAYOUT } = await import('@/lib/server/books')
+    const order = { id: 'o1', user_id: 'u1', flavour: 'story', book_type: 'storybook' } as const
+    expect(bookPdfPath(order)).toBe(`u1/o1.v${STORYBOOK_PDF_LAYOUT}.pdf`)
+    expect(pdfIsStale(order, { pdf_path: 'u1/o1.pdf' })).toBe(true)
+    expect(pdfIsStale(order, { pdf_path: null })).toBe(true)
+    expect(pdfIsStale(order, { pdf_path: bookPdfPath(order) })).toBe(false)
+    // Colouring and Heritage books keep their own layout and path.
+    expect(pdfIsStale({ ...order, book_type: 'coloringbook' as const }, { pdf_path: 'u1/o1.pdf' })).toBe(false)
+  })
+})

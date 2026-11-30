@@ -61,6 +61,12 @@ export async function uploadPdf(path: string, pdf: Buffer): Promise<void> {
   if (error) throw new Error('Could not save PDF')
 }
 
+/** Never throws: a leftover old copy must not fail a download. */
+export async function removePdf(path: string): Promise<void> {
+  const { error } = await getAdminClient().storage.from(BOOK_BUCKET).remove([path])
+  if (error) console.error('Old PDF remove failed:', error.message)
+}
+
 export async function signedPdfUrl(path: string, seconds = PDF_URL_SECONDS): Promise<string> {
   const { data, error } = await getAdminClient()
     .storage.from(BOOK_BUCKET)
