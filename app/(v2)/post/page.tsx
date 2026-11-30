@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Shell, Stamp } from '@/app/components/v2'
+import { PageFaq, Shell, Stamp } from '@/app/components/v2'
 import { getPrices } from '@/lib/server/prices'
 import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { getTopics } from '@/lib/server/topics'
@@ -11,6 +11,15 @@ export const metadata: Metadata = {
   description: 'Pick a moment: a birthday, Diwali, the first day of school. We write and paint it with them as the hero and post it on the date and time you choose.',
   alternates: { canonical: '/post' },
 }
+
+// Answers for search and AI assistants. Only facts the site already states.
+const FAQ: [string, string][] = [
+  ['What is StoryGennie Post?', 'A personalised picture book for one moment, such as a birthday, Diwali or the first day of school. Your child is the hero, and the book is emailed to the family on the date and time you choose.'],
+  ['Which time zones can I send it in?', 'India, the UK, US East, US West, the UAE, Singapore and Sydney, so it can arrive on the morning of the day wherever the family lives.'],
+  ['Can I change it after paying?', 'Yes. You can edit anything until it is posted.'],
+  ['What does the family receive?', 'An email with a private link. They open the envelope, read the book together, and can post a story back to you.'],
+  ['Can I see it before paying?', 'Yes. You can peek at the first 2 pages free, with no sign-up.'],
+]
 
 const TONES = ['vermilion', 'turmeric', 'green', 'plum'] as const
 
@@ -47,6 +56,7 @@ export default async function PostPage() {
         <p className="m-0 font-hand text-xl text-muted-warm">
           Peek at 2 pages free, no sign-up.{digital ? ` Pay ${digital.label} to seal it.` : ''} Edit anything until it&apos;s posted.
         </p>
+        <PageFaq items={FAQ} />
       </div>
     </Shell>
   )

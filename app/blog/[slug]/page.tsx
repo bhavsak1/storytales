@@ -112,7 +112,7 @@ export default async function BlogPostPage({
           <Link href="/" className="text-sm font-bold text-amber-800 hover:text-amber-600 no-underline">Home</Link>
           <Link href="/blog" className="text-sm font-bold text-amber-800 hover:text-amber-600 no-underline">Blog</Link>
           <Link
-            href="/create"
+            href="/"
             className="text-sm font-bold text-white no-underline px-5 py-2 rounded-full"
             style={{ background: 'linear-gradient(135deg, #F4867A, #D9604F)', boxShadow: '0 4px 14px rgba(244,134,122,0.35)' }}
           >
@@ -339,7 +339,7 @@ export default async function BlogPostPage({
           </div>
           <div className="flex items-center gap-4">
             <Link href="/" className="text-amber-600 hover:text-amber-400 text-xs font-bold no-underline">Home</Link>
-            <Link href="/create" className="text-amber-600 hover:text-amber-400 text-xs font-bold no-underline">Create a Story</Link>
+            <Link href="/" className="text-amber-600 hover:text-amber-400 text-xs font-bold no-underline">Create a Story</Link>
             <Link href="/blog" className="text-amber-600 hover:text-amber-400 text-xs font-bold no-underline">Blog</Link>
           </div>
         </div>

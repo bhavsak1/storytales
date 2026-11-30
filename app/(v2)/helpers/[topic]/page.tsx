@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Shell } from '@/app/components/v2'
+import { PageFaq, Shell } from '@/app/components/v2'
 import { WEEK, withChild } from '@/lib/helpers'
 import { site } from '@/lib/site'
 import { getPrices } from '@/lib/server/prices'
@@ -91,6 +91,15 @@ export default async function HelperTopicPage({ params }: { params: Promise<{ to
           </ul>
           <p className="m-0 text-sm italic text-muted">General guidance, not medical advice.</p>
         </section>
+
+        <PageFaq
+          items={[
+            [`What age is the ${topic.title.toLowerCase()} book for?`, `Ages ${topic.age_min} to ${topic.age_max}. The writing is pitched for that age, with one small, clear step on each page.`],
+            [`What goes into the ${topic.title.toLowerCase()} story?`, 'Your child’s name, the words your family uses, their comfort toy, the routine you follow at home and the worry you want the story to help with. Your child is the hero and works it out themselves.'],
+            ['Will the book solve it?', 'No book can promise that. It is a calm story to read together that helps you talk about it, and it ends in a proud, happy moment. The grown-ups page is general guidance, not medical advice.'],
+            ['Can I see it before paying?', 'Yes. You can read the first 2 pages free. The full book comes with a printable reward chart.'],
+          ]}
+        />
       </div>
     </Shell>
   )

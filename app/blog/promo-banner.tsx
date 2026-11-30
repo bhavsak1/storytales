@@ -82,7 +82,7 @@ export default function PromoBanner() {
           {/* Right: CTA + dismiss */}
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <Link
-              href="/create"
+              href="/"
               id="promo-banner-cta"
               className="inline-flex items-center gap-1.5 rounded-full px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-extrabold no-underline transition-all duration-300 hover:scale-105"
               style={{

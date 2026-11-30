@@ -90,7 +90,7 @@ export default function BlogListingPage() {
         <div className="flex items-center gap-4 sm:gap-6">
           <Link href="/" className="text-sm font-bold text-amber-800 hover:text-amber-600 no-underline hidden sm:inline">Home</Link>
           <span className="text-sm font-extrabold text-purple-600 no-underline">Blog</span>
-          <Link href="/create" className="btn-pink fredoka px-5 py-2 rounded-full text-sm no-underline hidden sm:inline-block">Create Story ✨</Link>
+          <Link href="/" className="btn-pink fredoka px-5 py-2 rounded-full text-sm no-underline hidden sm:inline-block">Create Story ✨</Link>
         </div>
       </nav>
 
@@ -322,7 +322,7 @@ export default function BlogListingPage() {
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
-                href="/create"
+                href="/"
                 id="blog-cta-story"
                 className="inline-flex items-center gap-2 rounded-full px-8 py-3.5 font-extrabold text-base no-underline transition-all duration-300 hover:scale-105"
                 style={{
