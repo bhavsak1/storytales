@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mockClaudeText } from '@/lib/providers/mock-story'
+import { pullQuote } from '@/lib/reader'
 import { buildPrompt, resolvePageCount, getIllustratedPages, extractSceneDescription } from '@/lib/story-prompts'
 
 const ages = ['2-3 years', '4-5 years', '6-7 years', '8-10 years']
@@ -35,5 +36,21 @@ describe('mock Claude story replies', () => {
     const story = JSON.parse(mockClaudeText({ messages: [{ role: 'user', content: prompt }] }))
     expect(story.pages).toHaveLength(26)
     expect(story.pages[25].letter).toBe('Z')
+  })
+})
+
+describe('book layout helpers', () => {
+  it('reads "recommended" even when an older order saved it cut short', () => {
+    expect(resolvePageCount('recommended', '8-10 years')).toBe(10)
+    expect(resolvePageCount('recommende', '8-10 years')).toBe(10)
+    expect(resolvePageCount('8', '8-10 years')).toBe(8)
+  })
+
+  it('takes the first sentence of a page for a page without a picture', () => {
+    expect(pullQuote('Hiya ran. "Wait!" she called.')).toBe('Hiya ran.')
+    const long = 'Dada had worked on that railway line for forty years, first as a young fireman shoveling coal, later as a station master who knew every bend.'
+    const q = pullQuote(long)
+    expect(q.length).toBeLessThanOrEqual(141)
+    expect(q.endsWith('…')).toBe(true)
   })
 })

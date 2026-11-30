@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/app/components/v2'
 import { supabase } from '@/lib/supabase'
@@ -45,9 +45,17 @@ export function StartFlow() {
   const [pickedStyle, setPickedStyle] = useState<ArtStyle | null>(null)
   const artStyle = pickedStyle ?? region.defaultStyle
   const [consent, setConsent] = useState(false)
+  const [gender, setGender] = useState<'' | 'Girl' | 'Boy'>('')
+  // After a photo is checked: the parent's own photo (shown from the device
+  // only) beside the storybook version, then a button to make the story.
+  const [photoPreview, setPhotoPreview] = useState('')
+  const [avatar, setAvatar] = useState<{ path: string; url: string } | null>(null)
   const [busy, setBusy] = useState<'' | 'photo' | 'start'>('')
   const [error, setError] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  useEffect(() => () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview)
+  }, [photoPreview])
 
   if (raw === null) return <div className="min-h-[60vh]" />
   if (!draft || !draft.name || !validAge(draft.age)) {
@@ -77,7 +85,7 @@ export function StartFlow() {
         ...(draft.helper ? { flavour: 'helper', helper: draft.helper } : {}),
         ...(draft.post ? { flavour: 'post', post: draft.post } : {}),
         ...(draft.heritage ? { flavour: 'heritage', heritage: draft.heritage } : {}),
-        gender: '',
+        gender,
         storyLength: 'recommended',
         artStyle,
         photoPath,
@@ -129,6 +137,8 @@ export function StartFlow() {
       return
     }
     setBusy('photo')
+    setAvatar(null)
+    setPhotoPreview(URL.createObjectURL(file))
     try {
       await ensureGuest()
       // Consent is recorded on the server before the photo leaves the device.
@@ -144,13 +154,27 @@ export function StartFlow() {
       const json = await res.json().catch(() => ({}))
       if (!json.valid) {
         setBusy('')
+        setPhotoPreview('')
         setError(json.error || 'Please use a clear photo of your child’s face.')
         return
       }
-      await start(json.photoPath)
+      setAvatar({ path: json.photoPath, url: json.photoUrl || '' })
+      setBusy('')
     } catch {
       setBusy('')
+      setPhotoPreview('')
       setError('We could not use that photo. Please try again, or skip it.')
+    }
+  }
+
+  const makeStory = async () => {
+    if (!avatar) return
+    setError('')
+    try {
+      await start(avatar.path)
+    } catch {
+      setBusy('')
+      setError('We could not start the painting. Please try again.')
     }
   }
 
@@ -166,13 +190,25 @@ export function StartFlow() {
           Put {name} in the pictures
         </h1>
 
-        <div aria-hidden="true" className="flex items-center gap-4">
-          <span className="w-[110px] h-[120px] bg-paper p-2 pb-6 shadow-[4px_4px_0_var(--color-rule)] -rotate-3">
-            <span className="block w-full h-full bg-paper-dark" />
+        <div className="flex items-center gap-4" aria-live="polite">
+          <span className="w-[110px] h-[120px] bg-paper p-2 pb-6 shadow-[4px_4px_0_var(--color-rule)] -rotate-3 flex-none">
+            {photoPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photoPreview} alt={`Your photo of ${name}`} className="block w-full h-full object-cover" />
+            ) : (
+              <span aria-hidden="true" className="block w-full h-full bg-paper-dark" />
+            )}
           </span>
-          <span className="text-vermilion-strong text-3xl">⟶</span>
-          <span className="w-[110px] h-[130px] rounded-[50%] bg-green-strong text-paper font-hand text-sm flex items-center justify-center text-center px-3">
-            storybook {name}
+          <span aria-hidden="true" className="text-vermilion-strong text-3xl">⟶</span>
+          <span className="relative w-[110px] h-[130px] rounded-[50%] overflow-hidden bg-green-strong text-paper font-hand text-sm flex items-center justify-center text-center px-3 flex-none">
+            {avatar?.url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar.url} alt={`Storybook ${name}`} className="absolute inset-0 w-full h-full object-cover" data-testid="avatar-preview" />
+            ) : busy === 'photo' ? (
+              <span className="animate-pulse">drawing {name}…</span>
+            ) : (
+              <span aria-hidden="true">storybook {name}</span>
+            )}
           </span>
         </div>
 
@@ -194,6 +230,20 @@ export function StartFlow() {
             <Link href="/privacy" className="font-bold">Read the privacy page</Link>
           </span>
         </label>
+
+        {!draft.post && (
+          <fieldset className="m-0 p-0 border-0 flex flex-col gap-2">
+            <legend className="text-[15px] font-bold mb-2">In the story, {name} is</legend>
+            <div className="flex flex-wrap gap-2">
+              {([['Girl', 'a girl (she)'], ['Boy', 'a boy (he)'], ['', 'prefer not to say (they)']] as const).map(([v, label]) => (
+                <label key={label} className={`min-h-11 px-3 inline-flex items-center gap-2 rounded-full border-2 cursor-pointer text-[14px] ${gender === v ? 'border-ink bg-paper font-bold' : 'border-rule'}`}>
+                  <input type="radio" name="gender" value={v} checked={gender === v} onChange={() => setGender(v)} className="w-4 h-4 accent-[var(--color-ink)]" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <fieldset className="m-0 p-0 border-0 flex flex-col gap-2">
           <legend className="text-[15px] font-bold mb-2">Picture style</legend>
@@ -230,17 +280,35 @@ export function StartFlow() {
           data-testid="photo-input"
           onChange={(e) => upload(e.target.files?.[0])}
         />
-        <Button size="lg" onClick={choose} disabled={!!busy} aria-describedby="start-status" className="w-full">
-          {busy === 'photo' ? 'Checking the photo…' : busy === 'start' ? 'Starting the painting…' : 'Choose a photo'}
-        </Button>
-        <button
-          type="button"
-          onClick={skip}
-          disabled={!!busy}
-          className="mx-auto min-h-11 bg-transparent border-0 font-bold underline cursor-pointer text-ink"
-        >
-          Skip, draw {name} from the words
-        </button>
+        {avatar ? (
+          <>
+            <Button size="lg" onClick={makeStory} disabled={!!busy} aria-describedby="start-status" className="w-full">
+              {busy === 'start' ? 'Starting the story…' : `Make ${name}’s story`}
+            </Button>
+            <button
+              type="button"
+              onClick={choose}
+              disabled={!!busy}
+              className="mx-auto min-h-11 bg-transparent border-0 font-bold underline cursor-pointer text-ink"
+            >
+              Try a different photo
+            </button>
+          </>
+        ) : (
+          <Button size="lg" onClick={choose} disabled={!!busy} aria-describedby="start-status" className="w-full">
+            {busy === 'photo' ? `Drawing storybook ${name}…` : busy === 'start' ? 'Starting the painting…' : 'Choose a photo'}
+          </Button>
+        )}
+        {!avatar && (
+          <button
+            type="button"
+            onClick={skip}
+            disabled={!!busy}
+            className="mx-auto min-h-11 bg-transparent border-0 font-bold underline cursor-pointer text-ink"
+          >
+            Skip, draw {name} from the words
+          </button>
+        )}
         <p id="start-status" role="status" className="m-0 min-h-6 text-center font-bold text-vermilion-strong">
           {error}
         </p>

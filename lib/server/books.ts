@@ -8,7 +8,7 @@ import { renderHeritagePdf } from '@/lib/pdf/heritage'
 import type { HeritagePage } from '@/lib/heritage'
 import { getGlossary } from './glossary'
 import { getAdminClient } from './admin'
-import { uploadPdf } from './storage'
+import { removePdf, uploadPdf } from './storage'
 import type { OrderRow } from './orders'
 import { getTopic } from './topics'
 import type { HelperExtras } from '@/lib/helpers'
@@ -53,9 +53,32 @@ export async function helperExtrasFor(order: Pick<OrderRow, 'flavour' | 'topic_s
   return (await getTopic(order.topic_slug))?.extras ?? null
 }
 
-/** Builds and saves the PDF once. Returns the storage path. */
+/**
+ * The storybook PDF layout version. Bump it when the storybook PDF layout
+ * changes: a saved PDF from an older layout is rebuilt the next time it is
+ * downloaded, so every book gets the new layout.
+ */
+export const STORYBOOK_PDF_LAYOUT = 2
+
+function usesStorybookLayout(order: Pick<OrderRow, 'flavour' | 'book_type'>): boolean {
+  return order.flavour !== 'heritage' && order.book_type !== 'coloringbook'
+}
+
+/** Where the PDF is saved: one folder per user; storybooks carry the layout version. */
+export function bookPdfPath(order: Pick<OrderRow, 'id' | 'user_id' | 'flavour' | 'book_type'>): string {
+  return usesStorybookLayout(order)
+    ? `${order.user_id}/${order.id}.v${STORYBOOK_PDF_LAYOUT}.pdf`
+    : `${order.user_id}/${order.id}.pdf`
+}
+
+/** True when the saved PDF is missing or was built with an older layout. */
+export function pdfIsStale(order: Pick<OrderRow, 'id' | 'user_id' | 'flavour' | 'book_type'>, story: Pick<StoryRow, 'pdf_path'>): boolean {
+  return !story.pdf_path || story.pdf_path !== bookPdfPath(order)
+}
+
+/** Builds and saves the PDF once per layout version. Returns the storage path. */
 export async function ensureBookPdf(order: OrderRow, story: StoryRow): Promise<string> {
-  if (story.pdf_path) return story.pdf_path
+  if (story.pdf_path && !pdfIsStale(order, story)) return story.pdf_path
   const illustrations = await illustrationsFor(story)
   const dedication = order.details?.dedication || ''
   const heritage = order.flavour === 'heritage' ? order.details?.heritage : null
@@ -88,12 +111,14 @@ export async function ensureBookPdf(order: OrderRow, story: StoryRow): Promise<s
           extras: await helperExtrasFor(order),
         })
   // Folder per user so an owner's files can be found (and deleted) together.
-  const path = `${order.user_id}/${order.id}.pdf`
+  const path = bookPdfPath(order)
   await uploadPdf(path, pdf)
   await getAdminClient()
     .from('stories')
     .update({ pdf_path: path, pdf_url: bookPdfRoute(story.id) })
     .eq('id', story.id)
+  // The copy in the old layout is replaced, not kept alongside.
+  if (story.pdf_path && story.pdf_path !== path) await removePdf(story.pdf_path)
   return path
 }
 

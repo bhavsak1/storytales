@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Wordmark } from '@/app/components/v2'
 import { FamilyButton } from '@/app/components/v2/FamilyButton'
-import { wordsOf } from '@/lib/reader'
+import { pullQuote, wordsOf } from '@/lib/reader'
 import { BilingualLines, SCRIPT_CLASS, type ReadingLine } from '@/app/components/heritage/BilingualLines'
 import { LANGS, wordAt, wordsOnPage, type GlossaryWord, type HeritageLang, type HeritageMode } from '@/lib/heritage'
 
@@ -194,17 +194,27 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
             <span aria-hidden="true">‹</span>
             <span className="sr-only">Previous page</span>
           </button>
-          <article aria-label={`Page ${i + 1} of ${pages.length}`} className={`flex-1 grid items-start bg-paper text-ink rounded-[3px] overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.3)] ${page.image ? 'md:grid-cols-2' : ''}`}>
-            {page.image && (
+          <article aria-label={`Page ${i + 1} of ${pages.length}`} className="flex-1 grid items-start md:grid-cols-2 bg-paper text-ink rounded-[3px] overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.3)]">
+            {page.image ? (
               <div className="relative w-full aspect-square bg-green-strong">
                 <Image src={page.image} alt={`Picture for page ${i + 1}`} fill sizes="(min-width: 768px) 520px, 100vw" className="object-cover" unoptimized />
               </div>
+            ) : (
+              // No picture on this page: a quiet left page with a line from the story.
+              <div
+                aria-hidden="true"
+                className="hidden md:flex relative w-full aspect-square items-center justify-center p-10 bg-[#FFF8EC] bg-[radial-gradient(#F4C896_1.2px,transparent_1.2px)] [background-size:22px_22px]"
+              >
+                <p className="m-0 max-w-[85%] bg-[#FFF8EC] rounded-[10px] px-6 py-5 text-center font-serif italic text-[20px] lg:text-[22px] leading-[1.5] text-muted-warm">
+                  “{pullQuote(page.text)}”
+                </p>
+              </div>
             )}
             <FitPage
-              square={!!page.image}
+              square
               fitKey={`${i}:${readLine}`}
               number={i + 1}
-              className={page.image ? 'md:aspect-square md:shadow-[inset_14px_0_18px_-14px_rgba(0,0,0,0.25)]' : 'min-h-[320px] max-w-[760px] w-full mx-auto'}
+              className="md:aspect-square md:shadow-[inset_14px_0_18px_-14px_rgba(0,0,0,0.25)]"
             >
               {her && page.script ? (
                 <div className="flex flex-col gap-4">
