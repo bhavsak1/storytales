@@ -5,9 +5,19 @@
 
 import type { ComponentType } from 'react'
 import BirthdayReturnGiftsContent from './blog-posts/birthday-return-gifts'
+import AiChildrensStorytellingContent from './blog-posts/ai-childrens-storytelling'
+import PersonalizedBooksReadingContent from './blog-posts/personalized-books-reading'
+import BedtimeHeroStoriesContent from './blog-posts/bedtime-hero-stories'
+import ImaginationAiStorybooksContent from './blog-posts/imagination-ai-storybooks'
+import FestivalGiftsContent from './blog-posts/festival-gifts'
 
 export const BLOG_CONTENT: Record<string, ComponentType> = {
   'best-birthday-return-gift-idea-personalized-ai-storybooks': BirthdayReturnGiftsContent,
+  'how-ai-is-revolutionizing-childrens-storytelling': AiChildrensStorytellingContent,
+  'why-personalized-books-boost-kids-reading-habits': PersonalizedBooksReadingContent,
+  'bedtime-stories-that-make-kids-the-hero': BedtimeHeroStoriesContent,
+  'spark-your-childs-imagination-with-ai-storybooks': ImaginationAiStorybooksContent,
+  'best-personalized-gifts-for-indian-festivals-diwali-rakhi': FestivalGiftsContent,
 }
 
 /**
