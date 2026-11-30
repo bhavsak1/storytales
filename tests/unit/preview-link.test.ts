@@ -20,7 +20,9 @@ describe('preview links', () => {
     const t = signPreviewLink(ID, new Date(Date.now() + 60_000))
     const [exp, sig] = t.split('.')
     expect(verifyPreviewLink(ID, `${Number(exp) + 3600}.${sig}`)).toBe(false)
-    expect(verifyPreviewLink(ID, `${exp}.x${sig.slice(1)}`)).toBe(false)
+    // Change the first character to a different one (a fixed 'x' is a no-op when the signature starts with 'x').
+    const swapped = sig[0] === 'x' ? 'y' : 'x'
+    expect(verifyPreviewLink(ID, `${exp}.${swapped}${sig.slice(1)}`)).toBe(false)
     expect(verifyPreviewLink(ID, undefined)).toBe(false)
     expect(verifyPreviewLink(ID, 'garbage')).toBe(false)
   })

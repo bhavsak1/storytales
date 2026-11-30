@@ -122,7 +122,7 @@ export default function CtaSection() {
 
         {/* CTA Button */}
         <Link
-          href="/create"
+          href="/"
           className={`cta-btn fredoka inline-block px-12 py-5 rounded-full text-xl md:text-2xl no-underline ${pulse ? 'scale-105' : ''}`}
           style={{ transition: 'transform 0.3s' }}
         >

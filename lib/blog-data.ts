@@ -26,7 +26,8 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: 'best-birthday-return-gift-idea-personalized-ai-storybooks',
     title: 'The Best Birthday Return Gift Idea for Kids in India: Why Personalized AI Storybooks are Winning in 2026',
-    excerpt: 'Forget plastic toys and candy bags. Parents across India are switching to personalized AI storybooks as the most meaningful birthday return gift — and kids absolutely love them. Starting at just ₹50.',
+    excerpt: 'Forget plastic toys and candy bags. A personalized AI storybook, with each child as the hero, is a return gift they keep and re-read. Here is how it works, what it costs and how to make one for every guest.',
+    updated: '2026-11-30',
     date: '2026-04-22',
     dateFormatted: 'April 22, 2026',
     readTime: '8-min read',
@@ -37,10 +38,10 @@ export const BLOG_POSTS: BlogPost[] = [
 
     // SEO
     metaTitle: 'Best Birthday Return Gift for Kids in India — Personalized AI Storybooks | StoryGennie',
-    metaDescription: 'Discover why personalized AI storybooks are the #1 unique birthday return gift for kids in India. Move beyond plastic toys — create a keepsake starting at ₹50.',
+    metaDescription: 'Why a personalized AI storybook makes a unique birthday return gift for kids in India: personal, plastic-free, ready in minutes, with a free 2-page preview.',
 
     // CTA
-    ctaLink: '/create',
+    ctaLink: '/',
     ctaLabel: 'Create Their Story for ₹50 ✨',
   },
   {
@@ -59,7 +60,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: 'How AI is Revolutionizing Children\'s Storytelling in India | StoryGennie',
     metaDescription: 'How AI storybooks are made, what they can and cannot do, why they matter for Indian families, and a parent\'s checklist for choosing a safe, private one.',
 
-    ctaLink: '/create',
+    ctaLink: '/',
     ctaLabel: 'Create a Story ✨',
   },
   {
@@ -78,7 +79,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: 'Why Personalized Books Help Kids Want to Read | StoryGennie',
     metaDescription: 'Why children pay more attention to books where they are the hero, what to expect at each age, tips for reluctant readers, and how to build a reading habit.',
 
-    ctaLink: '/create',
+    ctaLink: '/',
     ctaLabel: 'Create Their Story ✨',
   },
   {
@@ -97,7 +98,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: 'Bedtime Stories That Make Your Kids the Hero — Every Night | StoryGennie',
     metaDescription: 'How to tell a calm bedtime story with your child as the hero: a simple recipe, twelve story ideas, routine tips, and how to make it into a picture book.',
 
-    ctaLink: '/create',
+    ctaLink: '/',
     ctaLabel: 'Create a Bedtime Story ✨',
   },
   {
@@ -116,7 +117,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: 'Spark Your Child\'s Imagination with AI Storybooks | StoryGennie',
     metaDescription: 'Use a personalized AI storybook to build creativity: let your child design it, ask open questions, and try ten activities, with ideas for ages 2 to 10.',
 
-    ctaLink: '/create',
+    ctaLink: '/',
     ctaLabel: 'Spark Their Imagination ✨',
   },
   {
@@ -135,7 +136,7 @@ export const BLOG_POSTS: BlogPost[] = [
     metaTitle: 'Best Personalized Gift for Indian Festivals — Diwali, Rakhi & More | StoryGennie',
     metaDescription: 'Personalized storybook gift ideas for Diwali, Raksha Bandhan, Holi, Eid and more: story ideas per festival, scheduled delivery, and bilingual books for grandparents.',
 
-    ctaLink: '/create',
+    ctaLink: '/',
     ctaLabel: 'Create a Festival Gift ✨',
   },
 ]

@@ -19,7 +19,7 @@ export default function BirthdayReturnGiftsContent() {
         <a href="#what-is-ai-storybook" className="toc-link">3. What Is an AI Storybook?</a>
         <a href="#perfect-return-gift" className="toc-link">4. Why It&apos;s the Perfect Return Gift</a>
         <a href="#how-it-works" className="toc-link">5. How StoryGennie Works</a>
-        <a href="#pricing" className="toc-link">6. Just ₹50 — Seriously</a>
+        <a href="#pricing" className="toc-link">6. Just ₹50 — Yes, Really</a>
         <a href="#faq" className="toc-link">7. FAQs</a>
       </div>
 
@@ -32,23 +32,8 @@ export default function BirthdayReturnGiftsContent() {
 
       <h2 id="plastic-problem">🚫 The Problem with Plastic Return Gifts</h2>
       <p>
-        Let&apos;s be honest. Most return gifts end up in one of three places: the bottom of a toy drawer, a regifting pile, or the trash. Stationery sets, cheap figurines, and candy bags are forgettable within hours. Parents spend ₹100–₹300 per kid on gifts that add zero lasting value.
+        Let&apos;s be honest. Most return gifts end up in one of three places: the bottom of a toy drawer, a regifting pile, or the trash. Stationery sets, cheap figurines, and candy bags are often forgotten within hours, and the money adds up quickly when you are buying for a whole class.
       </p>
-
-      <div className="grid grid-cols-3 gap-3 my-8">
-        <div className="stat-card">
-          <div className="fredoka text-2xl" style={{ color: '#D9604F' }}>80%</div>
-          <div className="text-xs text-amber-700 font-bold mt-1">of return gifts are forgotten in a week</div>
-        </div>
-        <div className="stat-card">
-          <div className="fredoka text-2xl" style={{ color: '#D9604F' }}>₹200+</div>
-          <div className="text-xs text-amber-700 font-bold mt-1">average spend per child on plastic gifts</div>
-        </div>
-        <div className="stat-card">
-          <div className="fredoka text-2xl" style={{ color: '#D9604F' }}>8M tons</div>
-          <div className="text-xs text-amber-700 font-bold mt-1">of plastic waste from parties yearly</div>
-        </div>
-      </div>
 
       <p>
         The worst part? Kids don&apos;t even remember them. What if you could give every child at the party a gift so personal, so magical, that they&apos;d actually want to <em>read it at bedtime</em>?
@@ -56,11 +41,8 @@ export default function BirthdayReturnGiftsContent() {
 
       <h2 id="why-personalized">💡 Why Personalized Gifts Win Every Time</h2>
       <p>
-        Research in child psychology consistently shows that children form deeper emotional bonds with items that reflect their identity. A gift with their name, their face, and their favorite things isn&apos;t just a present — it&apos;s a <strong>mirror of who they are</strong>.
+        Children love things that are clearly <em>theirs</em>. A gift with their name, their face, and their favorite things isn&apos;t just a present — it&apos;s a <strong>mirror of who they are</strong>.
       </p>
-      <blockquote>
-        &ldquo;When a child sees themselves in a story, it does more than entertain — it validates their identity and sparks a love for reading.&rdquo; — Early Childhood Education Journal
-      </blockquote>
       <p>
         This is exactly why <strong>personalized AI storybooks</strong> are becoming the go-to <strong>unique birthday return gifts for kids in India</strong>. They&apos;re not generic. They&apos;re not forgettable. They&apos;re a keepsake.
       </p>
@@ -73,7 +55,7 @@ export default function BirthdayReturnGiftsContent() {
         <li><strong>A unique narrative</strong> built around the child&apos;s name, age, and interests</li>
         <li><strong>AI-generated illustrations</strong> that match the story and theme</li>
         <li><strong>Cultural context</strong> — Indian settings, festivals, and values woven in</li>
-        <li><strong>A beautiful PDF</strong> delivered instantly to the parent&apos;s inbox</li>
+        <li><strong>A square, print-ready PDF</strong> to read on any device or print at home</li>
       </ul>
       <p>
         No two books are the same. Every child gets their own adventure. Imagine little Arjun getting a story about exploring the jungles of Madhya Pradesh with his pet parrot, while Ananya gets a tale about discovering a magical library in Jaipur. 🪄
@@ -88,7 +70,7 @@ export default function BirthdayReturnGiftsContent() {
 
       <h3>2. Affordable at Scale</h3>
       <p>
-        With StoryGennie&apos;s introductory price of just <strong>₹50 per book</strong>, you can give 20 kids at a party a personalized book for ₹1,000. Compare that to ₹4,000+ on plastic toys. The math is easy.
+        At StoryGennie&apos;s current price of <strong>₹50 per book</strong>, a personalized book for every child at the party usually costs less than a bag of plastic toys. You can see the price before you pay, and the first 2 pages are free.
       </p>
 
       <h3>3. Eco-Friendly & Zero Waste</h3>
@@ -98,12 +80,12 @@ export default function BirthdayReturnGiftsContent() {
 
       <h3>4. Encourages Reading</h3>
       <p>
-        A child who receives a story about <em>themselves</em> is 3x more likely to ask for it to be read at bedtime. You&apos;re not just giving a gift — you&apos;re planting the seed of a reading habit.
+        A child who receives a story about <em>themselves</em> often asks for it again at bedtime. You&apos;re not just giving a gift — you&apos;re planting the seed of a reading habit.
       </p>
 
       <h3>5. Instant Delivery</h3>
       <p>
-        No waiting for shipping. No last-minute panics. Generate the books in minutes and share them via WhatsApp or email right at the party. Done. 🎉
+        No waiting for shipping. Each book is ready a few minutes after you pay, and you can share it by WhatsApp or email. Make them a day or two before the party so there&apos;s no last-minute rush. 🎉
       </p>
 
       <h2 id="how-it-works">⚡ How StoryGennie Works — 3 Simple Steps</h2>
@@ -111,8 +93,8 @@ export default function BirthdayReturnGiftsContent() {
         <div className="flex flex-col gap-5">
           {[
             { n: '1', emoji: '🧒', title: "Enter the child's details", desc: 'Name, age, and what they love — dinosaurs, space, animals, anything!' },
-            { n: '2', emoji: '🎨', title: 'Pick a theme & watch the magic', desc: 'Our AI crafts a unique story with beautiful illustrations in under 3 minutes.' },
-            { n: '3', emoji: '📬', title: 'Download & share', desc: 'Get a gorgeous PDF — share on WhatsApp, print at home, or email to parents.' },
+            { n: '2', emoji: '🎨', title: 'Read the first 2 pages free', desc: 'A unique story with illustrations, written for their age. Like it? Unlock the whole book.' },
+            { n: '3', emoji: '📬', title: 'Download & share', desc: 'Get a square, print-ready PDF — share on WhatsApp, print at home, or email to parents.' },
           ].map((step) => (
             <div key={step.n} className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-full flex-shrink-0 flex items-center justify-center text-2xl" style={{ background: '#FFF0D0', border: '2px solid #F4C87A' }}>
@@ -130,12 +112,12 @@ export default function BirthdayReturnGiftsContent() {
       {/* Mid-article CTA */}
       <CtaSection />
 
-      <h2 id="pricing">💰 Just ₹50 — Yes, Seriously</h2>
+      <h2 id="pricing">💰 Just ₹50 — Yes, Really</h2>
       <p>
-        We know what you&apos;re thinking: &ldquo;This sounds expensive.&rdquo; It&apos;s not. StoryGennie is currently offering an <strong>introductory price of ₹50</strong> for a fully personalized, AI-illustrated digital storybook.
+        We know what you&apos;re thinking: &ldquo;This sounds expensive.&rdquo; It&apos;s not. In India, a fully personalized, AI-illustrated digital storybook from StoryGennie currently costs <strong>₹50</strong>, and you see the price before you pay.
       </p>
       <p>
-        That&apos;s less than a samosa plate at a birthday party. For a gift that a child will cherish, re-read, and remember. Here&apos;s how the economics work for a typical birthday party:
+        That&apos;s less than a samosa plate at a birthday party, for a gift that a child can re-read and keep. Here&apos;s how it compares with the usual options:
       </p>
 
       <div className="bg-white rounded-2xl border-2 border-amber-100 p-6 my-6 overflow-x-auto" style={{ boxShadow: '0 4px 16px rgba(45,27,0,0.06)' }}>
@@ -143,29 +125,29 @@ export default function BirthdayReturnGiftsContent() {
           <thead>
             <tr className="border-b-2 border-amber-100">
               <th className="text-left py-2 text-amber-900 font-bold">Gift Type</th>
-              <th className="text-center py-2 text-amber-900 font-bold">Per Kid</th>
-              <th className="text-center py-2 text-amber-900 font-bold">20 Kids</th>
-              <th className="text-center py-2 text-amber-900 font-bold">Memorable?</th>
+              <th className="text-center py-2 text-amber-900 font-bold">Personal to the child?</th>
+              <th className="text-center py-2 text-amber-900 font-bold">Kept and re-read?</th>
+              <th className="text-center py-2 text-amber-900 font-bold">Waste</th>
             </tr>
           </thead>
           <tbody>
             <tr className="border-b border-amber-50">
               <td className="py-2 text-amber-700">Plastic toy bag</td>
-              <td className="py-2 text-center text-amber-700">₹150–₹300</td>
-              <td className="py-2 text-center text-amber-700">₹3,000–₹6,000</td>
               <td className="py-2 text-center">❌</td>
+              <td className="py-2 text-center">Rarely</td>
+              <td className="py-2 text-center text-amber-700">Plastic and packaging</td>
             </tr>
             <tr className="border-b border-amber-50">
               <td className="py-2 text-amber-700">Stationery set</td>
-              <td className="py-2 text-center text-amber-700">₹100–₹200</td>
-              <td className="py-2 text-center text-amber-700">₹2,000–₹4,000</td>
               <td className="py-2 text-center">❌</td>
+              <td className="py-2 text-center">Sometimes</td>
+              <td className="py-2 text-center text-amber-700">Packaging</td>
             </tr>
             <tr style={{ background: '#FFF8EE' }}>
-              <td className="py-2 font-bold" style={{ color: '#D9604F' }}>✨ AI Storybook</td>
-              <td className="py-2 text-center font-bold" style={{ color: '#D9604F' }}>₹50</td>
-              <td className="py-2 text-center font-bold" style={{ color: '#D9604F' }}>₹1,000</td>
+              <td className="py-2 font-bold" style={{ color: '#D9604F' }}>✨ AI Storybook (₹50)</td>
+              <td className="py-2 text-center">✅</td>
               <td className="py-2 text-center">✅ 🎉</td>
+              <td className="py-2 text-center font-bold" style={{ color: '#D9604F' }}>None (digital)</td>
             </tr>
           </tbody>
         </table>
@@ -174,19 +156,19 @@ export default function BirthdayReturnGiftsContent() {
       <h2 id="faq">❓ Frequently Asked Questions</h2>
 
       <h3>Can I create books for all 20+ kids at a party?</h3>
-      <p>Absolutely! Each book takes under 3 minutes. You can batch-create them the night before the party.</p>
+      <p>Yes. Each book takes a few minutes to make after you pay, so it&apos;s easy to make them a day or two before the party.</p>
 
       <h3>Do I need the child&apos;s photo?</h3>
-      <p>A photo is optional. The AI can create a story with just the child&apos;s name and interests. But adding a photo makes the illustrations even more personal!</p>
+      <p>A photo is optional. Without one, the child is drawn from your words. With one, it&apos;s turned into a storybook version of the child that you see before the book is made. Only a parent or guardian should add a photo, and it&apos;s deleted within 7 days.</p>
 
       <h3>Is this available in Hindi or regional languages?</h3>
-      <p>We currently generate stories in English with Indian cultural themes. Hindi and regional language support is coming soon!</p>
+      <p>Main storybooks are written in English with Indian settings. <Link href="/heritage" style={{ color: '#D9604F', fontWeight: 700 }}>Heritage books</Link> are bilingual, with every page in Hindi, Gujarati or Tamil and English.</p>
 
       <h3>Can parents print the PDF at home?</h3>
-      <p>Yes! The PDF is designed for both screen reading and home printing. Many parents print and staple them into cute mini-books.</p>
+      <p>Yes. The PDF has square, print-ready pages, so it prints cleanly at home or at a local print shop.</p>
 
-      <h3>Is the ₹50 price permanent?</h3>
-      <p>This is our introductory launch offer. The regular price will be ₹299 once we exit the early-access phase. Lock in the ₹50 price while it lasts!</p>
+      <h3>Can I see the book before paying?</h3>
+      <p>Yes. You can read the first 2 pages free, with words and pictures, before you decide.</p>
 
       {/* Closing */}
       <h2>🎈 The Bottom Line</h2>
@@ -194,7 +176,7 @@ export default function BirthdayReturnGiftsContent() {
         Birthday return gifts don&apos;t have to be generic, wasteful, or forgettable. In 2026, the smartest parents in India are choosing <strong>personalized AI storybooks</strong> — gifts that spark imagination, promote reading, and make every child feel like the hero of their own adventure.
       </p>
       <p>
-        And with StoryGennie, you can create one in 3 minutes for just ₹50. So the next time you&apos;re planning a birthday party, skip the plastic aisle. <Link href="/create" style={{ color: '#D9604F', fontWeight: 700 }}>Create a storybook instead</Link>. ✨
+        And with StoryGennie, you can see the first 2 pages free and keep the whole book for ₹50. So the next time you&apos;re planning a birthday party, skip the plastic aisle. <Link href="/" style={{ color: '#D9604F', fontWeight: 700 }}>Create a storybook instead</Link>. ✨
       </p>
     </>
   )

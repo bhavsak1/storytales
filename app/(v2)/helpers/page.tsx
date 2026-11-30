@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Shell } from '@/app/components/v2'
+import { PageFaq, Shell } from '@/app/components/v2'
 import { getPrices } from '@/lib/server/prices'
 import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { getTopics } from '@/lib/server/topics'
@@ -12,6 +12,15 @@ export const metadata: Metadata = {
     'Personalised picture books for potty training, the dark, a new baby, school and more. Your family’s words, your routine, with a printable reward chart.',
   alternates: { canonical: '/helpers' },
 }
+
+// Answers for search and AI assistants. Only facts the site already states.
+const FAQ: [string, string][] = [
+  ['What is a Helper book?', 'A personalised picture book where your child is the hero and works through one real challenge, such as potty training, the dark or a new baby, one small step per page. It uses your family’s own words, comfort toy and routine.'],
+  ['What comes with it?', 'The book, a printable reward chart (A4 or US Letter) and a short page for grown-ups. Read it on a phone, have it read aloud, or print the PDF.'],
+  ['What ages are Helper books for?', 'Each topic shows the ages it suits on its card. The writing is pitched for that age: very short sentences for toddlers, a little more for older children.'],
+  ['Is it medical advice?', 'No. The stories are calm and encouraging, never shaming or scary, and the grown-ups page is general guidance, not medical advice. If you are worried about your child’s health or development, talk to your doctor.'],
+  ['Can I see it before paying?', 'Yes. You can read the first 2 pages free before you decide.'],
+]
 
 // S9 HelpHome: "what's hard right now?" and the 8 topics from the topics table.
 // OI-05: no expert is named until the owner has one; the line is left out.
@@ -51,6 +60,7 @@ export default async function HelpersPage() {
           Free 2-page preview · Book + printable reward chart{digital ? ` for ${digital.label}` : ''} · Read it aloud every night
         </p>
         <p className="m-0 text-sm text-muted">Gentle and encouraging, never shaming. General guidance, not medical advice.</p>
+        <PageFaq items={FAQ} />
       </div>
     </Shell>
   )

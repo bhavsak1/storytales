@@ -7,6 +7,7 @@ export const BACK_PAGES = [
   { label: 'Terms', href: '/terms' },
   { label: 'Refunds', href: '/refunds' },
   { label: 'Contact', href: '/contact' },
+  { label: 'About', href: '/about' },
 ]
 
 export function SiteFooter() {
