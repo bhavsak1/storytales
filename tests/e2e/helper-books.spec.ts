@@ -54,6 +54,12 @@ test('a parent fills in their words and sees them in the free preview', async ({
 
   await page.getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(page.locator('[data-component="page-corner"]')).toContainText('4 more pages + chart')
+
+  // The preview is never a dead end: back to the Helper books, or home.
+  const way = page.getByRole('navigation', { name: 'Leave this step' })
+  await expect(way.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+  await way.getByRole('link', { name: /Helper books/ }).click()
+  await expect(page).toHaveURL(/\/helpers$/)
 })
 
 for (const topic of TOPICS) {
