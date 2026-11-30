@@ -74,7 +74,7 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
     const img = data.illustrations[page]
     const last = page === total - 1
     return (
-      <FlowFrame tone="ink">
+      <FlowFrame tone="ink" back={startAgain(data)}>
         <div className="max-w-[560px] mx-auto px-4 py-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <button
@@ -193,6 +193,14 @@ export function PreviewScreen({ orderId, token }: { orderId: string; token: stri
       </div>
     </FlowFrame>
   )
+}
+
+/** Where "change the details" goes for this kind of book. */
+function startAgain(d: { helper?: boolean; heritage?: unknown; post?: unknown }): { href: string; label: string } {
+  if (d.helper) return { href: '/helpers', label: 'Helper books' }
+  if (d.heritage) return { href: '/heritage/start', label: 'Change details' }
+  if (d.post) return { href: '/post', label: 'Change details' }
+  return { href: '/start', label: 'Change details' }
 }
 
 function Painting({ orderId, name, progress, canEmail }: { orderId: string; name: string; progress: Progress; canEmail: boolean }) {
