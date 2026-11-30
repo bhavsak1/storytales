@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Wordmark } from '@/app/components/v2'
 import { FamilyButton } from '@/app/components/v2/FamilyButton'
 import { wordsOf } from '@/lib/reader'
@@ -200,7 +200,12 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
                 <Image src={page.image} alt={`Picture for page ${i + 1}`} fill sizes="(min-width: 768px) 520px, 100vw" className="object-cover" unoptimized />
               </div>
             )}
-            <div className={`relative p-6 md:p-10 flex flex-col ${page.image ? 'md:aspect-square' : 'min-h-[320px] max-w-[760px] w-full mx-auto'}`}>
+            <FitPage
+              square={!!page.image}
+              fitKey={`${i}:${readLine}`}
+              number={i + 1}
+              className={page.image ? 'md:aspect-square md:shadow-[inset_14px_0_18px_-14px_rgba(0,0,0,0.25)]' : 'min-h-[320px] max-w-[760px] w-full mx-auto'}
+            >
               {her && page.script ? (
                 <div className="flex flex-col gap-4">
                   <BilingualLines
@@ -232,8 +237,7 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
                   ))}
                 </p>
               )}
-              <span className="mt-auto self-end font-hand text-muted-warm">{i + 1}</span>
-            </div>
+            </FitPage>
           </article>
           <button type="button" onClick={() => go(i + 1)} disabled={i === pages.length - 1} className="hidden sm:flex flex-none w-14 h-14 rounded-full border-2 border-paper/40 bg-transparent text-paper cursor-pointer disabled:opacity-30 items-center justify-center">
             <span aria-hidden="true">›</span>
@@ -312,6 +316,70 @@ export function ReaderScreen({ orderId, token }: { orderId: string; token: strin
         )}
       </div>
     </Frame>
+  )
+}
+
+/**
+ * The words' side of a spread. On wide screens it is a square the same size
+ * as the picture, and the words shrink (never grow) until the whole page fits.
+ */
+function FitPage({
+  children,
+  square,
+  fitKey,
+  number,
+  className,
+}: {
+  children: React.ReactNode
+  square: boolean
+  fitKey: string
+  number: number
+  className: string
+}) {
+  const areaRef = useRef<HTMLDivElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(1)
+
+  useLayoutEffect(() => {
+    const area = areaRef.current
+    const text = textRef.current
+    if (!area || !text) return
+    const apply = (k: number) => {
+      text.style.width = `${100 / k}%`
+      text.style.transform = k < 1 ? `scale(${k})` : ''
+    }
+    const fit = () => {
+      apply(1)
+      if (!square || !window.matchMedia('(min-width: 768px)').matches) return setScale(1)
+      const room = area.clientHeight
+      if (text.getBoundingClientRect().height <= room) return setScale(1)
+      // Largest scale (at most 1) at which every word fits in the square.
+      let lo = 0.4
+      let hi = 1
+      for (let n = 0; n < 8; n++) {
+        const mid = (lo + hi) / 2
+        apply(mid)
+        if (text.getBoundingClientRect().height <= room) lo = mid
+        else hi = mid
+      }
+      apply(lo)
+      setScale(lo)
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(area)
+    return () => ro.disconnect()
+  }, [square, fitKey])
+
+  return (
+    <div className={`relative p-6 md:p-10 flex flex-col overflow-hidden ${className}`}>
+      <div ref={areaRef} className={`relative flex-1 min-h-0 flex flex-col ${scale < 1 ? 'justify-start' : 'justify-center'}`}>
+        <div ref={textRef} className="origin-top-left" data-scale={scale}>
+          {children}
+        </div>
+      </div>
+      <span className="pt-2 self-end font-hand text-muted-warm">{number}</span>
+    </div>
   )
 }
 
