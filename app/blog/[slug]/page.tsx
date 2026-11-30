@@ -68,7 +68,7 @@ export default async function BlogPostPage({
     description: post.metaDescription,
     image: `https://storygennie.com${post.thumbnail}`,
     datePublished: post.date,
-    dateModified: post.date,
+    dateModified: post.updated ?? post.date,
     isAccessibleForFree: true,
     inLanguage: "en-IN",
     keywords: post.tags.join(', '),
@@ -381,8 +381,8 @@ function FallbackContent({ post }: { post: { title: string; excerpt: string; cta
 
       <h2>🎁 The Perfect Gift</h2>
       <p>
-        Whether it&apos;s a birthday, festival, or just because — a personalized storybook is a gift that keeps on giving.
-        Children read personalized books 3x more than regular ones, building a lifelong love of reading.
+        Whether it&apos;s a birthday, festival, or just because — a personalized storybook is a gift that keeps on giving,
+        and a story about themselves is one children ask to hear again.
       </p>
 
       <p>
