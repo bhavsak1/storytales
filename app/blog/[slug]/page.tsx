@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { BLOG_POSTS, getPostBySlug } from '@/lib/blog-data'
 import CtaSection from '../components/CtaSection'
 import PromoBanner from '../promo-banner'
-import BirthdayReturnGiftsContent from '@/lib/blog-posts/birthday-return-gifts'
+import { BLOG_CONTENT, hasFullArticle } from '@/lib/blog-content'
 
 /* ── Static generation — pre-render every slug at build time ── */
 export async function generateStaticParams() {
@@ -30,6 +30,9 @@ export async function generateMetadata({
     title: post.metaTitle,
     description: post.metaDescription,
     keywords: post.tags,
+    alternates: { canonical: `/blog/${slug}` },
+    // S13 SEO: a summary-only post is thin content; keep it out of Google until written.
+    ...(hasFullArticle(slug) ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title: post.metaTitle,
       description: post.metaDescription,
@@ -37,11 +40,6 @@ export async function generateMetadata({
       type: 'article',
     },
   }
-}
-
-/* ── Map slugs to their full-article content component ── */
-const CONTENT_MAP: Record<string, React.ComponentType> = {
-  'best-birthday-return-gift-idea-personalized-ai-storybooks': BirthdayReturnGiftsContent,
 }
 
 /* ── Page Component ── */
@@ -57,7 +55,7 @@ export default async function BlogPostPage({
     notFound()
   }
 
-  const Content = CONTENT_MAP[slug] ?? null
+  const Content = BLOG_CONTENT[slug] ?? null
 
   // Related posts: pick up to 3 posts that aren't the current one
   const relatedPosts = BLOG_POSTS.filter((p) => p.slug !== slug).slice(0, 3)

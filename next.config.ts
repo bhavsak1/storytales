@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/**/*': PDF_FONTS,
   },
+  // S13 SEO: the v1 order page is replaced by the /start flow. A permanent
+  // redirect keeps old links (blog CTAs, bookmarks) working and tells Google
+  // to index /start instead of the old page.
+  async redirects() {
+    return [{ source: '/create', destination: '/start', permanent: true }]
+  },
 };
 
 export default nextConfig;

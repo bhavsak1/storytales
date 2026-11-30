@@ -1,7 +1,9 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Shell, Stamp } from '@/app/components/v2'
 import { HomeSentence } from '@/app/components/home/HomeSentence'
 import { HomeShelf } from '@/app/components/home/HomeShelf'
+import { HOME_LANGUAGES } from '@/app/components/home/RegionLanding'
 import { getPrices } from '@/lib/server/prices'
 import { getRegion, storyPriceFrom } from '@/lib/server/region'
 import { getShowcase } from '@/lib/server/showcase'
@@ -9,6 +11,11 @@ import { site } from '@/lib/site'
 
 // v2 home (S6): the sentence is the order form. Prices come from the
 // database, in the visitor's region (S12), so the page renders per request.
+
+// S13 SEO: / is the India page; /us and /uk point back here, so it must list them too.
+export const metadata: Metadata = {
+  alternates: { canonical: '/', languages: HOME_LANGUAGES },
+}
 
 const POST_MOMENTS = [
   { label: 'Birthday', slug: 'birthday', tone: 'vermilion' },

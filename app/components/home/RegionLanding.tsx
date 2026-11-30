@@ -73,6 +73,9 @@ export async function RegionLanding({ code }: { code: 'us' | 'uk' }) {
   )
 }
 
+/** hreflang set shared by /, /us and /uk; each page must list all three (and itself). */
+export const HOME_LANGUAGES = { 'en-IN': '/', 'en-US': '/us', 'en-GB': '/uk', 'x-default': '/' }
+
 export function regionMetadata(code: 'us' | 'uk') {
   const region = REGIONS[code]
   return {
@@ -80,7 +83,7 @@ export function regionMetadata(code: 'us' | 'uk') {
     description: `A picture book where your child is the hero, in ${region.spelling}. Peek at 2 pages free, then keep it in ${region.currency}.`,
     alternates: {
       canonical: `/${code}`,
-      languages: { 'en-IN': '/', 'en-US': '/us', 'en-GB': '/uk' },
+      languages: HOME_LANGUAGES,
     },
   }
 }
