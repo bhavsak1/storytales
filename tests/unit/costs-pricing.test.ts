@@ -4,7 +4,7 @@ import { formatPrice, priceOf, type PriceRow } from '@/lib/pricing'
 
 describe('cost estimates', () => {
   it('prices Claude tokens per million', () => {
-    const row = claudeCost('claude-sonnet-4-5', { input_tokens: 1_000_000, output_tokens: 100_000 })
+    const row = claudeCost('claude-sonnet-4-6', { input_tokens: 1_000_000, output_tokens: 100_000 })
     expect(row.cost_usd).toBeCloseTo(3 + 1.5)
   })
   it('prices images per call', () => {
