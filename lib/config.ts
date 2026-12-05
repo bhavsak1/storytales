@@ -3,15 +3,16 @@
 export const config = {
   models: {
     // One place to upgrade the Claude model used everywhere.
-    story: process.env.CLAUDE_STORY_MODEL || 'claude-sonnet-4-5',
-    vision: process.env.CLAUDE_VISION_MODEL || 'claude-sonnet-4-5',
+    story: process.env.CLAUDE_STORY_MODEL || 'claude-sonnet-4-6',
+    vision: process.env.CLAUDE_VISION_MODEL || 'claude-sonnet-4-6',
   },
   appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   // Estimated provider prices (USD), used only for the owner's cost report.
   // Check them against the Anthropic and fal.ai pricing pages and update here.
   costs: {
     claudePerMTok: {
-      'claude-sonnet-4-5': { input: 3, output: 15 },
+      'claude-sonnet-4-6': { input: 3, output: 15 },
+      'claude-sonnet-4-5': { input: 3, output: 15 }, // retired 2026-11-30; kept for older cost rows
     } as Record<string, { input: number; output: number }>,
     claudeDefault: { input: 3, output: 15 },
     perImage: {
